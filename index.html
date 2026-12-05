@@ -14,7 +14,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
-:root{--bg:#0b0b0d;--card:#151519;--card2:#1d1d23;--line:#26262d;--txt:#f2f2f2;--mut:#8f8f99;--gold:#d4af37;--green:#2fbf71;--orange:#f0a030;--red:#e5534b;--silver:#c0c4cc}
+:root{--bg:#0b0b0d;--card:#151519;--card2:#1d1d23;--line:#26262d;--txt:#f2f2f2;--mut:#8f8f99;--gold:#d4af37;--green:#2fbf71;--orange:#f0a030;--red:#e5534b;--silver:#c0c4cc;--bronze:#d08a4c}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;font-size:15px}
 body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
@@ -63,6 +63,7 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 5px}
 .tag{font-size:10px;border-radius:5px;padding:1px 5px;border:1px solid;margin-inline-start:4px;vertical-align:1px}
 .t8{color:var(--gold);border-color:var(--gold)}
 .t4{color:var(--silver);border-color:var(--silver)}
+.tx{color:var(--bronze);border-color:var(--bronze)}
 .more{display:block;width:100%;margin-top:8px}
 .empty{color:var(--mut);text-align:center;padding:36px 0}
 /* sheets */
@@ -199,10 +200,12 @@ body.app{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 
  <!-- Credits tab -->
  <div id="tCred" class="hidden">
-  <div class="period"><h2 style="margin:0">🪙 رصيد الكريديت</h2><button class="btn gold sm" onclick="openCredit()">+ شراء كريديت</button></div>
+  <div class="period"><h2 style="margin:0">🪙 رصيد الكريديت</h2><div style="display:flex;gap:6px"><button class="btn sm" onclick="openPlan()">+ نوع جديد</button><button class="btn gold sm" onclick="openCredit()">+ شراء كريديت</button></div></div>
   <div id="credCards"></div>
-  <h2>سجل الشراء</h2>
+  <h2>سجل الشراء والتسويات</h2>
   <div id="credList" class="list"></div>
+  <button class="btn" style="width:100%;margin-top:14px" onclick="recalcCosts()">🔄 إعادة حساب تكاليف كل الاشتراكات</button>
+  <div class="hint">استعمله بعد ما تدخّل الكريديت والعملاء القدام: بيمشي على كل الاشتراكات من الأقدم، وبيعطي كل واحد تكلفته من الدفعة اللي كانت موجودة وقتها.</div>
  </div>
 
  <!-- Expenses tab -->
@@ -227,6 +230,7 @@ body.app{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
   <div data-t="cred" onclick="goTab('cred')"><b>🪙</b>الكريديت</div>
   <div data-t="exp" onclick="goTab('exp')"><b>💸</b>المصاريف</div>
   <div data-t="pnl" onclick="goTab('pnl')"><b>💰</b>الأرباح</div>
+</div>
 
 <!-- Profile -->
 <div id="mProf" class="modal hidden" onclick="if(event.target===this)closeM('mProf')">
@@ -246,7 +250,7 @@ body.app{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
       <div><label>الدولة</label><button type="button" class="btn pick" style="width:100%;justify-content:flex-start" id="f_country_btn" onclick="openCountry()">اختر الدولة</button><input id="f_country" type="hidden"></div>
     </div>
     <div class="g3">
-      <div><label>الباقة</label><select id="f_plan" onchange="planRule();autoCost()"><option value="8K">ذهبي 8K</option><option value="4K">فضي 4K</option></select></div>
+      <div><label>الباقة</label><select id="f_plan" onchange="planRule();autoCost()"></select></div>
       <div><label>المدة (شهر)</label><select id="f_months" onchange="planRule();autoEnd();autoCost()"><option>1</option><option>3</option><option>6</option><option selected>12</option></select></div>
       <div><label>الأجهزة</label><select id="f_devices" onchange="autoCost()"><option>1</option><option>2</option><option>3</option></select></div>
     </div>
@@ -259,8 +263,9 @@ body.app{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
       <div><label>أشهر مجانية 🎁</label><select id="f_free_months" onchange="autoEnd();autoCost()"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>12</option></select></div>
       <div><label>تكلفة المجاني KD</label><input id="f_free_cost" type="number" step="0.001" inputmode="decimal" class="ltr" placeholder="0.000" oninput="showProfit()"></div>
     </div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--txt);margin-top:12px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer"><input type="checkbox" id="f_gift" style="width:auto" onchange="giftRule()"> 🎁 اشتراك مجاني (عائلة / هدية)</label>
     <label>طريقة الدفع</label>
-    <select id="f_payment"><option>KNET</option><option>Visa</option><option>PayPal</option><option>USDT</option><option>ومض WAMD</option><option>CliQ كليك</option><option>Western Union</option><option>كاش</option></select>
+    <select id="f_payment"><option>هدية 🎁</option><option>KNET</option><option>Visa</option><option>PayPal</option><option>USDT</option><option>ومض WAMD</option><option>CliQ كليك</option><option>Western Union</option><option>كاش</option></select>
     <div class="g3">
       <div><label>البيع KD</label><input id="f_sell_kd" type="number" step="0.001" inputmode="decimal" class="ltr" oninput="showProfit()"></div>
       <div><label>التكلفة KD</label><input id="f_cost_kd" type="number" step="0.001" inputmode="decimal" class="ltr" oninput="showProfit()"></div>
@@ -302,12 +307,14 @@ body.app{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
   <div class="sheet">
     <div class="shead"><h1 id="cTitle">شراء كريديت</h1><button class="btn sm" onclick="closeM('mCredit')">✕</button></div>
     <div class="g2">
-      <div><label>النوع</label><select id="c_plan"><option value="8K">ذهبي 8K</option><option value="4K">فضي 4K</option></select></div>
+      <div><label>نوع الكريديت</label><select id="c_plan" onchange="credHintC()"></select></div>
       <div><label>التاريخ</label><div class="dw"><div class="dshow" id="d_c_date">-</div><input id="c_date" type="date" onchange="$('d_c_date').textContent=fmt(this.value)||'-'" onclick="try{this.showPicker()}catch(e){}"></div></div>
     </div>
+    <label>العملية</label>
+    <select id="c_kind" onchange="cKind()"><option value="buy">🛒 شراء كريديت</option><option value="adjust">⚖️ تسوية (تصحيح الرصيد)</option></select>
     <div class="g2">
-      <div><label>عدد الكريديت</label><input id="c_credits" type="number" inputmode="numeric" class="ltr" oninput="cPer()"></div>
-      <div><label>السعر الكلي KD</label><input id="c_price" type="number" step="0.001" inputmode="decimal" class="ltr" oninput="cPer()"></div>
+      <div><label id="c_credits_lbl">عدد الكريديت</label><input id="c_credits" type="number" inputmode="numeric" class="ltr" oninput="cPer()"></div>
+      <div id="c_price_box"><label>السعر الكلي KD</label><input id="c_price" type="number" step="0.001" inputmode="decimal" class="ltr" oninput="cPer()"></div>
     </div>
     <div class="hint" id="cPerHint"></div>
     <label>ملاحظات</label><input id="c_notes">
@@ -319,14 +326,26 @@ body.app{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
   </div>
 </div>
 
+<!-- New credit type -->
+<div id="mPlan" class="modal hidden" onclick="if(event.target===this)closeM('mPlan')">
+  <div class="sheet">
+    <div class="shead"><h1>نوع كريديت جديد</h1><button class="btn sm" onclick="closeM('mPlan')">✕</button></div>
+    <label>الاسم</label><input id="p_name" placeholder="مثلاً: برونزي">
+    <label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--txt);margin-top:12px"><input type="checkbox" id="p_multi" style="width:auto"> بيقبل جهازين أو ٣ (باشتراك 12 شهر)</label>
+    <button class="btn gold" style="width:100%;margin-top:16px" onclick="savePlan()">حفظ</button>
+    <div id="pErr" class="err"></div>
+  </div>
+</div>
+
 <!-- Expense form -->
 <div id="mExpense" class="modal hidden" onclick="if(event.target===this)closeM('mExpense')">
   <div class="sheet">
     <div class="shead"><h1 id="xTitle">مصروف جديد</h1><button class="btn sm" onclick="closeM('mExpense')">✕</button></div>
     <div class="g2">
-      <div><label>النوع</label><select id="x_category"></select></div>
+      <div><label>النوع</label><select id="x_category" onchange="xOther()"></select></div>
       <div><label>التاريخ</label><div class="dw"><div class="dshow" id="d_x_date">-</div><input id="x_date" type="date" onchange="$('d_x_date').textContent=fmt(this.value)||'-'" onclick="try{this.showPicker()}catch(e){}"></div></div>
     </div>
+    <div id="x_other_box" class="hidden"><label>شو هو المصروف؟</label><input id="x_other" placeholder="اكتب نوع المصروف"></div>
     <label>المبلغ KD</label><input id="x_amount" type="number" step="0.001" inputmode="decimal" class="ltr">
     <label>ملاحظات</label><input id="x_notes" placeholder="مثلاً: إعلان انستغرام أسبوع">
     <div style="display:flex;gap:8px;margin-top:16px">
@@ -405,7 +424,8 @@ function dText(d){ return d<0 ? `منتهي من ${-d} يوم` : (d===0 ? 'بي�
 function dShort(d){ return d<0 ? 'منتهي' : (d===0 ? 'اليوم' : d+' يوم'); }
 const AVC = { ok:['rgba(47,191,113,.15)','var(--green)'], soon:['rgba(240,160,48,.16)','var(--orange)'], exp:['rgba(229,83,75,.15)','var(--red)'] };
 function av(r){ const s=st(r), c=AVC[s]; return `<div class="av" style="background:${c[0]};color:${c[1]}">${esc((r.customer||'?').trim().charAt(0).toUpperCase())}</div>`; }
-const planTag = p => `<span class="tag ${p==='4K'?'t4':'t8'}">${p==='4K'?'فضي 4K':'ذهبي 8K'}</span>`;
+const planCls = p => p==='8K' ? 't8' : p==='4K' ? 't4' : 'tx';
+const planTag = p => `<span class="tag ${planCls(p)}">${esc(PLAN_NAME(p))}</span>`;
 const WA_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1-.7-.3-1.4-.7-2-1.3-.6-.5-1-1.1-1.4-1.8-.1-.2 0-.4.1-.5l.4-.5.3-.4v-.5l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.6.6-.9 1.4-.9 2.2.1.9.4 1.8 1 2.6 1.1 1.6 2.5 2.9 4.2 3.7.5.2.9.3 1.4.5.6.1 1.1.1 1.6 0 .5-.1 1.5-.6 1.7-1.2.2-.5.2-1 .1-1.2l-.4-.3z"/></svg>';
 
 // ---------- auth ----------
@@ -446,7 +466,7 @@ async function doCode(){
   if(error){ $('cErr').textContent='الكود غلط، جرّب الرقم الجديد'; return; }
   route();
 }
-async function doLogout(){ await sb.auth.signOut(); rows=[]; $('list').innerHTML=''; ['mProf','mForm','mCountry','mExport','mProfit','mCredit','mExpense'].forEach(closeM); show('vLogin'); }
+async function doLogout(){ await sb.auth.signOut(); rows=[]; $('list').innerHTML=''; ['mProf','mForm','mCountry','mExport','mProfit','mCredit','mExpense','mPlan'].forEach(closeM); show('vLogin'); }
 ['lPass','eCode','cCode'].forEach(id => $(id).addEventListener('keydown', e => { if(e.key==='Enter') ({lPass:doLogin,eCode:doEnrollVerify,cCode:doCode})[id](); }));
 
 let lastUse = Date.now();
@@ -454,8 +474,10 @@ let lastUse = Date.now();
 setInterval(async () => { if(!$('vMain').classList.contains('hidden') && Date.now()-lastUse > IDLE_MIN*60000){ await doLogout(); toast('تم الخروج تلقائياً'); } }, 30000);
 
 // ---------- data ----------
-let credits = [], expenses = [];
+let credits = [], expenses = [], plans = [{code:'8K',name:'ذهبي 8K',multi_device:false,sort:1},{code:'4K',name:'فضي 4K',multi_device:true,sort:2}];
 async function load(){
+  const pq = await sb.from('plans').select('*').order('sort').order('created_at');
+  if(!pq.error && pq.data && pq.data.length) plans = pq.data;
   const [a, b, c] = await Promise.all([
     sb.from('subscriptions').select('*').order('end_date', { ascending:false }),
     sb.from('credit_purchases').select('*').order('buy_date', { ascending:false }),
@@ -478,17 +500,19 @@ function historyOf(r){ return rows.filter(x => key(x)===key(r)).sort((a,b) => b.
 function listFor(f){
   let l = f==='history' ? rows.slice() : latestRows();
   if(f==='active') l = l.filter(r => daysLeft(r.end_date) >= 0);
+  if(f==='gift') l = l.filter(r => r.is_gift);
   if(f==='soon')   l = l.filter(r => st(r)==='soon');
   if(f==='exp')    l = l.filter(r => daysLeft(r.end_date) < 0);
-  if(f==='8K'||f==='4K') l = l.filter(r => r.plan === f);
+  if(f.startsWith('p:')) l = l.filter(r => r.plan === f.slice(2));
   return l;
 }
 
-const FILTERS = [['latest','الكل'],['active','فعّال'],['soon','بيخلص قريباً'],['exp','منتهي'],['8K','ذهبي 8K'],['4K','فضي 4K'],['history','كل السجل']];
+const FILTERS_BASE = [['latest','الكل'],['active','فعّال'],['soon','بيخلص قريباً'],['exp','منتهي']];
+const FILTERS_GET = () => [...FILTERS_BASE, ...plans.map(p => ['p:'+p.code, p.name]), ['gift','🎁 مجاني'], ['history','كل السجل']];
 function setF(f){ filter=f; page=1; render(); }
 
 function render(){
-  $('chips').innerHTML = FILTERS.map(([k,t]) => `<span class="chip ${filter===k?'on':''}" onclick="setF('${k}')">${t}</span>`).join('');
+  $('chips').innerHTML = FILTERS_GET().map(([k,t]) => `<span class="chip ${filter===k?'on':''}" onclick="setF('${k}')">${t}</span>`).join('');
   const latest = latestRows(), act = latest.filter(r => daysLeft(r.end_date) >= 0);
   $('sAct').textContent = act.length;
   $('sSoon').textContent = act.filter(r => st(r)==='soon').length;
@@ -519,7 +543,7 @@ function item(r){
     : `${cFlag(r.country)}ينتهي <span class="ltr">${fmt(r.end_date)}</span>${r.devices>1?' · '+r.devices+' أجهزة':''}`;
   return `<div class="it" onclick="openProf('${r.id}')">
     ${av(r)}
-    <div class="mid"><div class="nm"><span class="ltr">${esc(r.customer)}</span>${planTag(r.plan)}</div><div class="sub">${sub}</div></div>
+    <div class="mid"><div class="nm"><span class="ltr">${esc(r.customer)}</span>${planTag(r.plan)}${r.is_gift?' 🎁':''}</div><div class="sub">${sub}</div></div>
     <span class="pill p-${s}">${dShort(d)}</span>
     ${wa ? `<a class="waic" href="${wa}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="واتساب">${WA_SVG}</a>` : ''}
   </div>`;
@@ -561,7 +585,7 @@ function openProf(id){
     </div>
     <h2>سجل الاشتراكات (${hist.length})</h2>
     <div class="hist">${hist.map(x => `<div class="hi" onclick="openForm('${x.id}')">
-        <span><span class="ltr">${fmt(x.start_date)}</span> ← <span class="ltr">${fmt(x.end_date)}</span><br><span style="color:var(--mut)">${x.plan==='4K'?'فضي':'ذهبي'} · ${mText(x)} · ${esc(x.payment||'')}</span></span>
+        <span><span class="ltr">${fmt(x.start_date)}</span> ← <span class="ltr">${fmt(x.end_date)}</span><br><span style="color:var(--mut)">${esc(PLAN_NAME(x.plan))}${x.is_gift?' 🎁':''} · ${mText(x)} · ${esc(x.payment||'')}</span></span>
         <span style="text-align:end"><span class="ltr">${kd(x.sell_kd)}</span> KD<br><span class="ltr" style="color:var(--gold)">+${kd(x.profit_kd)}</span></span>
       </div>`).join('')}</div>
     <div class="tot"><span>إجمالي المدفوع: <b class="ltr">${kd(paid)}</b> KD</span><span>إجمالي الربح: <b class="ltr" style="color:var(--gold)">${kd(prof)}</b> KD</span></div>`;
@@ -608,7 +632,9 @@ const FIELDS = ['customer','password','whatsapp','plan','months','free_months','
 function openForm(id, preset){
   editId = id || null; $('fErr').textContent='';
   const r = id ? byId(id) : (preset || { plan:'8K', months:12, free_months:0, devices:1, pay_date:today(), start_date:today(), payment:'KNET', country:'الكويت' });
+  $('f_plan').innerHTML = planOptions();
   FIELDS.forEach(k => $('f_'+k).value = r[k] ?? '');
+  $('f_gift').checked = !!r.is_gift; giftRule(true);
   setCountry(r.country || '');
   if(!$('f_free_months').value) $('f_free_months').value = '0';
   planRule(); if(!id) autoCost(); else credHint();
@@ -640,7 +666,7 @@ async function saveRow(){
   ['password','whatsapp','notes','payment'].forEach(k => { if(v[k]==='') v[k]=null; });
   if(!v.pay_date) v.pay_date = today();
   const need = credNeed(v.months, v.free_months, v.devices);
-  if(editId){ const o = byId(editId); v.credits_used = (o && o.credits_used > 0) ? need : 0; } else v.credits_used = need;
+  v.credits_used = need; v.is_gift = $('f_gift').checked; if(v.is_gift){ v.sell_kd = 0; }
   $('fSave').disabled = true;
   const res = editId ? await sb.from('subscriptions').update(v).eq('id', editId) : await sb.from('subscriptions').insert(v);
   $('fSave').disabled = false;
@@ -658,14 +684,17 @@ async function delRow(){
 
 // ---------- credits ----------
 const LOW_CREDITS = 20;
-const PLAN_NAME = p => p==='4K' ? 'فضي 4K' : 'ذهبي 8K';
+const PLAN_NAME = p => (plans.find(x => x.code===p) || {name:p||'?'}).name;
+const planColor = p => p==='8K' ? 'var(--gold)' : p==='4K' ? 'var(--silver)' : 'var(--bronze)';
+function planOptions(){ return plans.map(p => `<option value="${esc(p.code)}">${esc(p.name)}</option>`).join(''); }
 function credNeed(m, f, d){ return (Number(m||0) + Number(f||0)) * Number(d||1); }
 // FIFO: the oldest credits are used first, each batch keeps its own price
 function lotsLeft(plan, excludeId){
-  const lots = credits.filter(c => c.plan===plan)
+  const neg = credits.filter(c => c.plan===plan && Number(c.credits) < 0).reduce((a,c) => a - Number(c.credits), 0);
+  const lots = credits.filter(c => c.plan===plan && Number(c.credits) > 0)
     .sort((a,b) => (a.buy_date||'').localeCompare(b.buy_date||'') || (a.created_at||'').localeCompare(b.created_at||''))
     .map(c => ({ left:Number(c.credits||0), per: c.credits ? Number(c.price_kd||0)/Number(c.credits) : 0 }));
-  let used = rows.filter(r => r.plan===plan && r.id!==excludeId).reduce((a,r) => a+Number(r.credits_used||0), 0);
+  let used = neg + rows.filter(r => r.plan===plan && r.id!==excludeId).reduce((a,r) => a+Number(r.credits_used||0), 0);
   for(const l of lots){ const t = Math.min(l.left, used); l.left -= t; used -= t; }
   return { lots, over: used };   // over = credits used beyond everything bought
 }
@@ -681,12 +710,18 @@ function credStats(plan){
   const p = credits.filter(c => c.plan===plan);
   const bought = p.reduce((a,c) => a+Number(c.credits||0), 0);
   const used = rows.filter(r => r.plan===plan).reduce((a,r) => a+Number(r.credits_used||0), 0);
-  const { lots } = lotsLeft(plan), open = lots.filter(l => l.left > 0);
+  const { lots } = lotsLeft(plan), open = lots.filter(l => l.left > 0);   // bought includes +/- adjustments
   const value = open.reduce((a,l) => a+l.left*l.per, 0), bal = bought-used;
   return { bought, used, bal, value, avg: open.length ? open[0].per : (lots.length ? lots[lots.length-1].per : 0), open };
 }
+function giftRule(silent){
+  const g = $('f_gift').checked;
+  $('f_sell_kd').disabled = g; if(g){ $('f_sell_kd').value = '0'; if(!silent) $('f_payment').value = 'هدية 🎁'; }
+  if(!silent) showProfit();
+}
 function planRule(){
-  const ok = $('f_plan').value==='4K' && $('f_months').value==='12';
+  const pl = plans.find(p => p.code===$('f_plan').value);
+  const ok = !!(pl && pl.multi_device) && $('f_months').value==='12';
   $('f_devices').disabled = !ok; if(!ok) $('f_devices').value = '1';
 }
 function autoCost(){
@@ -707,34 +742,44 @@ function credHint(){
     `🪙 هالاشتراك = <b>${need}</b> كريديت ${PLAN_NAME(plan)} · تكلفتهم <span class="ltr">${fifoCost(plan, need, 0, editId).toFixed(3)}</span> · الرصيد بعده: <b style="color:${after<0?'var(--red)':after<LOW_CREDITS?'var(--orange)':'var(--green)'}">${after}</b>` + (o && already===0 ? ' <span style="color:var(--mut)">(اشتراك قديم، ما بينخصم)</span>' : '');
 }
 function renderCred(){
-  $('credCards').innerHTML = ['8K','4K'].map(pl => { const s = credStats(pl), pct = s.bought ? Math.max(0, Math.min(100, s.bal/s.bought*100)) : 0;
-    return `<div class="ccard ${pl==='8K'?'g':'s'}">
+  $('credCards').innerHTML = plans.map(p => p.code).map(pl => { const s = credStats(pl), pct = s.bought ? Math.max(0, Math.min(100, s.bal/s.bought*100)) : 0;
+    return `<div class="ccard ${pl==='8K'?'g':pl==='4K'?'s':''}">
       <div class="row" style="display:flex;justify-content:space-between;align-items:center"><b>${PLAN_NAME(pl)}</b><span style="color:var(--mut);font-size:12px">الكريديت الحالي بـ <span class="ltr">${s.avg.toFixed(3)}</span> KD</span></div>
-      <div class="bal ltr" style="text-align:start;color:${s.bal<LOW_CREDITS?'var(--orange)':pl==='8K'?'var(--gold)':'var(--silver)'};margin-top:6px">${s.bal}</div>
-      <div class="bar"><i style="width:${pct}%;background:${pl==='8K'?'var(--gold)':'var(--silver)'}"></i></div>
+      <div class="bal ltr" style="text-align:start;color:${s.bal<LOW_CREDITS?'var(--orange)':planColor(pl)};margin-top:6px">${s.bal}</div>
+      <div class="bar"><i style="width:${pct}%;background:${planColor(pl)}"></i></div>
       <div style="color:var(--mut);font-size:12px;margin-top:6px">مشترى ${s.bought} · مستعمل ${s.used} · قيمة الباقي <span class="ltr">${kd(s.value)}</span> KD</div>
       ${s.open.length > 1 ? `<div style="font-size:12px;margin-top:6px">الدفعات الباقية بالترتيب: ${s.open.map(l => `<span class="ltr">${l.left} × ${l.per.toFixed(3)}</span>`).join(' ثم ')}</div>` : ''}
-      ${s.bal<LOW_CREDITS ? `<div class="warn">🔔 الرصيد قرّب يخلص، وقت تشتري كريديت</div>` : ''}
+      ${s.bought && s.bal<LOW_CREDITS ? `<div class="warn">🔔 الرصيد قرّب يخلص، وقت تشتري كريديت</div>` : ''}${!s.bought ? `<div class="warn" style="color:var(--mut)">لسا ما في كريديت لهالنوع</div>` : ''}
     </div>`; }).join('');
   $('credList').innerHTML = credits.length ? credits.map(c => `<div class="it" onclick="openCredit('${c.id}')">
-      <div class="av" style="background:${c.plan==='8K'?'rgba(212,175,55,.15)':'rgba(192,196,204,.15)'};color:${c.plan==='8K'?'var(--gold)':'var(--silver)'}">🪙</div>
-      <div class="mid"><div class="nm">${c.credits} كريديت ${planTag(c.plan)}${c.is_opening?' <span class="tag" style="color:var(--mut);border-color:var(--mut)">رصيد بداية</span>':''}</div>
-      <div class="sub"><span class="ltr">${fmt(c.buy_date)}</span> · الكريديت <span class="ltr">${(c.price_kd/c.credits).toFixed(3)}</span>${c.notes?' · '+esc(c.notes):''}</div></div>
+      <div class="av" style="background:var(--card2);color:${planColor(c.plan)}">${c.kind==='adjust'?'⚖️':'🪙'}</div>
+      <div class="mid"><div class="nm"><span class="ltr">${c.credits>0&&c.kind==='adjust'?'+':''}${c.credits}</span> كريديت ${planTag(c.plan)}${c.kind==='adjust'?' <span class="tag" style="color:var(--mut);border-color:var(--mut)">تسوية</span>':''}</div>
+      <div class="sub"><span class="ltr">${fmt(c.buy_date)}</span>${c.kind!=='adjust'?` · الكريديت <span class="ltr">${(c.price_kd/c.credits).toFixed(3)}</span>`:''}${c.notes?' · '+esc(c.notes):''}</div></div>
       <b class="ltr">${kd(c.price_kd)}</b></div>`).join('') : '<div class="empty">لسا ما في كريديت. شغّل ملف SQL الخطوة 6.</div>';
 }
 let editCredit = null;
 function openCredit(id){
   editCredit = id || null; $('cErr').textContent='';
-  const c = id ? credits.find(x => x.id===id) : { plan:'8K', buy_date:today(), credits:120 };
-  $('c_plan').value = c.plan; $('c_date').value = c.buy_date; $('d_c_date').textContent = fmt(c.buy_date);
+  const c = id ? credits.find(x => x.id===id) : { plan:plans[0].code, buy_date:today(), credits:120, kind:'buy' };
+  $('c_plan').innerHTML = planOptions(); $('c_plan').value = c.plan; $('c_kind').value = c.kind || 'buy'; $('c_date').value = c.buy_date; $('d_c_date').textContent = fmt(c.buy_date);
   $('c_credits').value = c.credits ?? ''; $('c_price').value = c.price_kd ?? ''; $('c_notes').value = c.notes || '';
   $('cTitle').textContent = id ? 'تعديل الكريديت' : 'شراء كريديت'; $('cDel').classList.toggle('hidden', !id);
-  cPer(); openM('mCredit');
+  cKind(); cPer(); openM('mCredit');
 }
+function cKind(){
+  const adj = $('c_kind').value==='adjust';
+  $('c_price_box').classList.toggle('hidden', adj);
+  $('c_credits_lbl').textContent = adj ? 'الفرق (+ زيادة / − نقص)' : 'عدد الكريديت';
+  if(adj && !editCredit) $('c_credits').value = '';
+  credHintC(); cPer();
+}
+function credHintC(){}
 function cPer(){ const n=Number($('c_credits').value||0), p=Number($('c_price').value||0); $('cPerHint').textContent = n&&p ? `سعر الكريديت الواحد: ${(p/n).toFixed(3)} KD` : ''; }
 async function saveCredit(){
-  const v = { plan:$('c_plan').value, buy_date:$('c_date').value || today(), credits:Number($('c_credits').value||0), price_kd:Number($('c_price').value||0), notes:$('c_notes').value.trim() || null };
-  if(v.credits<=0){ $('cErr').textContent='اكتب عدد الكريديت'; return; }
+  const kind = $('c_kind').value;
+  const v = { plan:$('c_plan').value, kind, buy_date:$('c_date').value || today(), credits:Math.round(Number($('c_credits').value||0)), price_kd: kind==='adjust' ? 0 : Number($('c_price').value||0), notes:$('c_notes').value.trim() || null };
+  if(kind==='buy' && v.credits<=0){ $('cErr').textContent='اكتب عدد الكريديت'; return; }
+  if(kind==='adjust' && !v.credits){ $('cErr').textContent='اكتب الفرق، مثلاً -3 أو 2'; return; }
   $('cSave').disabled = true;
   const res = editCredit ? await sb.from('credit_purchases').update(v).eq('id', editCredit) : await sb.from('credit_purchases').insert(v);
   $('cSave').disabled = false;
@@ -746,6 +791,43 @@ async function delCredit(){
   const { error } = await sb.from('credit_purchases').delete().eq('id', editCredit);
   if(error){ $('cErr').textContent='ما انحذف: '+error.message; return; }
   closeM('mCredit'); toast('تم الحذف'); load();
+}
+
+function openPlan(){ $('p_name').value=''; $('p_multi').checked=false; $('pErr').textContent=''; openM('mPlan'); }
+async function savePlan(){
+  const name = $('p_name').value.trim(); if(!name){ $('pErr').textContent='اكتب الاسم'; return; }
+  if(plans.some(p => p.name===name || p.code===name)){ $('pErr').textContent='هالاسم موجود'; return; }
+  const { error } = await sb.from('plans').insert({ code:name, name, multi_device:$('p_multi').checked, sort:100 });
+  if(error){ $('pErr').textContent='ما انحفظ: '+error.message; return; }
+  closeM('mPlan'); toast('تمت إضافة النوع ✓'); load();
+}
+async function recalcCosts(){
+  if(!confirm('رح تنحسب تكلفة كل الاشتراكات من جديد حسب الكريديت (الأقدم أول). التكاليف اللي كتبتها بإيدك رح تتغير. أكمل؟')) return;
+  const changes = [];
+  for(const p of plans){
+    const lots = credits.filter(c => c.plan===p.code && Number(c.credits) > 0)
+      .sort((a,b) => (a.buy_date||'').localeCompare(b.buy_date||'') || (a.created_at||'').localeCompare(b.created_at||''))
+      .map(c => ({ left:Number(c.credits), per:Number(c.price_kd||0)/Number(c.credits) }));
+    const take = n => { let cost = 0, last = lots.length ? lots[lots.length-1].per : 0;
+      for(const l of lots){ if(!n) break; if(!l.left) continue; const t = Math.min(l.left, n); cost += t*l.per; l.left -= t; n -= t; last = l.per; }
+      return cost + n*last; };
+    const events = [
+      ...credits.filter(c => c.plan===p.code && Number(c.credits) < 0).map(c => ({ d:c.buy_date, c:c.created_at||'', adj:-Number(c.credits) })),
+      ...rows.filter(r => r.plan===p.code).map(r => ({ d:r.pay_date||r.start_date, c:r.created_at||'', r }))
+    ].sort((a,b) => (a.d||'').localeCompare(b.d||'') || a.c.localeCompare(b.c));
+    for(const e of events){
+      if(e.adj){ take(e.adj); continue; }
+      const r = e.r, d = Number(r.devices||1), paid = Number(r.months||0)*d, free = Number(r.free_months||0)*d;
+      const cost = Math.round(take(paid)*1000)/1000, fc = Math.round(take(free)*1000)/1000;
+      const need = paid + free;
+      if(Number(r.cost_kd||0)!==cost || Number(r.free_cost||0)!==fc || Number(r.credits_used||0)!==need) changes.push({ id:r.id, cost_kd:cost, free_cost:fc, credits_used:need });
+    }
+  }
+  if(!changes.length){ toast('كل التكاليف مزبوطة ✓'); return; }
+  toast(`عم يتحدث ${changes.length} اشتراك...`);
+  let bad = 0;
+  for(const c of changes){ const { error } = await sb.from('subscriptions').update({ cost_kd:c.cost_kd, free_cost:c.free_cost, credits_used:c.credits_used }).eq('id', c.id); if(error) bad++; }
+  toast(bad ? `صار خطأ بـ ${bad} اشتراك` : `تم تحديث ${changes.length} اشتراك ✓`); load();
 }
 
 // ---------- expenses ----------
@@ -769,15 +851,20 @@ function renderExp2(){
 let editExp = null;
 function openExpense(id){
   editExp = id || null; $('xErr').textContent='';
-  $('x_category').innerHTML = EXP_CATS.map(([c,i]) => `<option value="${c}">${i} ${c}</option>`).join('');
+  const custom = [...new Set(expenses.map(e => e.category).filter(c => !EXP_CATS.some(k => k[0]===c)))];
+  $('x_category').innerHTML = EXP_CATS.filter(k => k[0]!=='غيره').map(([c,i]) => `<option value="${esc(c)}">${i} ${esc(c)}</option>`).join('')
+    + custom.map(c => `<option value="${esc(c)}">📦 ${esc(c)}</option>`).join('') + `<option value="غيره">✏️ غيره (اكتب شو هو)</option>`;
   const x = id ? expenses.find(e => e.id===id) : { exp_date:today(), category:'إعلانات' };
-  $('x_category').value = x.category; $('x_date').value = x.exp_date; $('d_x_date').textContent = fmt(x.exp_date);
+  $('x_category').value = x.category; $('x_other').value = ''; xOther(); $('x_date').value = x.exp_date; $('d_x_date').textContent = fmt(x.exp_date);
   $('x_amount').value = x.amount_kd ?? ''; $('x_notes').value = x.notes || '';
   $('xTitle').textContent = id ? 'تعديل المصروف' : 'مصروف جديد'; $('xDel').classList.toggle('hidden', !id);
   openM('mExpense');
 }
+function xOther(){ $('x_other_box').classList.toggle('hidden', $('x_category').value!=='غيره'); }
 async function saveExpense(){
-  const v = { category:$('x_category').value, exp_date:$('x_date').value || today(), amount_kd:Number($('x_amount').value||0), notes:$('x_notes').value.trim() || null };
+  let cat = $('x_category').value;
+  if(cat==='غيره'){ cat = $('x_other').value.trim(); if(!cat){ $('xErr').textContent='اكتب شو هو المصروف'; return; } }
+  const v = { category:cat, exp_date:$('x_date').value || today(), amount_kd:Number($('x_amount').value||0), notes:$('x_notes').value.trim() || null };
   if(!v.amount_kd){ $('xErr').textContent='اكتب المبلغ'; return; }
   $('xSave').disabled = true;
   const res = editExp ? await sb.from('expenses').update(v).eq('id', editExp) : await sb.from('expenses').insert(v);
@@ -795,11 +882,13 @@ async function delExpense(){
 // ---------- real profit ----------
 function periodName(pm){ return pm==='all' ? 'الكل' : (pm===today().slice(0,7) ? 'هالشهر' : monName(pm)); }
 function pnl(pm){
-  const subs = rows.filter(r => inPeriod(r.pay_date, pm)), ex = expenses.filter(x => inPeriod(x.exp_date, pm)), cr = credits.filter(c => !c.is_opening && inPeriod(c.buy_date, pm));
+  const all = rows.filter(r => inPeriod(r.pay_date, pm)), subs = all.filter(r => !r.is_gift), gifts = all.filter(r => r.is_gift);
+  const ex = expenses.filter(x => inPeriod(x.exp_date, pm)), cr = credits.filter(c => c.kind!=='adjust' && inPeriod(c.buy_date, pm));
+  const gift = gifts.reduce((a,r) => a+Number(r.cost_kd||0)+Number(r.free_cost||0), 0);
   const sales = subs.reduce((a,r) => a+Number(r.sell_kd||0), 0);
   const cost = subs.reduce((a,r) => a+Number(r.cost_kd||0)+Number(r.free_cost||0), 0);
   const exp = ex.reduce((a,x) => a+Number(x.amount_kd||0), 0);
-  return { n:subs.length, sales, cost, gross:sales-cost, exp, net:sales-cost-exp, buys:cr.reduce((a,c) => a+Number(c.price_kd||0), 0) };
+  return { n:subs.length, g:gifts.length, gift, sales, cost, gross:sales-cost, exp, net:sales-cost-exp-gift, buys:cr.reduce((a,c) => a+Number(c.price_kd||0), 0) };
 }
 function renderPnl(){
   const pm = profitMonth || today().slice(0,7), t = pnl(pm);
@@ -810,6 +899,7 @@ function renderPnl(){
     <div class="kv"><span>− تكلفة الكريديت المستعمل</span><b class="ltr" style="color:var(--mut)">${kd(t.cost)}</b></div>
     <div class="kv"><span>= ربح البيع</span><b class="ltr" style="color:var(--gold)">${kd(t.gross)}</b></div>
     <div class="kv"><span>− المصاريف</span><b class="ltr" style="color:var(--red)">${kd(t.exp)}</b></div>
+    ${t.g ? `<div class="kv"><span>− اشتراكات مجانية للعائلة 🎁 (${t.g})</span><b class="ltr" style="color:var(--red)">${kd(t.gift)}</b></div>` : ''}
     <div class="kv tot"><span>= الربح الصافي 💰</span><b class="ltr" style="color:${c(t.net)};font-size:22px">${kd(t.net)}</b></div>
     ${t.buys ? `<div class="hint">ℹ️ صرفت على شراء كريديت بهالفترة <span class="ltr">${kd(t.buys)}</span> KD. ما بتنطرح هون لأنها بتنحسب لما تبيع الاشتراكات.</div>` : ''}`;
   const months = [...new Set([today().slice(0,7), ...rows.map(r => (r.pay_date||'').slice(0,7)), ...expenses.map(x => (x.exp_date||'').slice(0,7))].filter(Boolean))].sort().reverse();
@@ -853,14 +943,14 @@ function doExport(){
     return sheetOut('Expenses', ['Date','Category','Amount KD','Notes'], [...l.map(x => [D(x.exp_date), x.category, Number(x.amount_kd||0), x.notes||'']), [], ['TOTAL','',Math.round(tot*1000)/1000,'']]);
   }
   if(expSel==='x_credits'){
-    return sheetOut('Credits', ['Date','Type','Credits','Price KD','Per Credit KD','Opening','Notes'], credits.slice().sort((a,b) => a.buy_date.localeCompare(b.buy_date)).map(c => [D(c.buy_date), c.plan==='4K'?'Silver 4K':'Gold 8K', c.credits, Number(c.price_kd||0), Math.round(c.price_kd/c.credits*1000)/1000, c.is_opening?'Yes':'', c.notes||'']));
+    return sheetOut('Credits', ['Date','Type','Credits','Price KD','Per Credit KD','Kind','Notes'], credits.slice().sort((a,b) => a.buy_date.localeCompare(b.buy_date)).map(c => [D(c.buy_date), PLAN_NAME(c.plan), c.credits, Number(c.price_kd||0), c.kind==='adjust' ? '' : Math.round(c.price_kd/c.credits*1000)/1000, c.kind==='adjust'?'Adjustment':'Purchase', c.notes||'']));
   }
   if(expSel==='x_pnl'){
     const months = [...new Set([...rows.map(r => (r.pay_date||'').slice(0,7)), ...expenses.map(x => (x.exp_date||'').slice(0,7))].filter(Boolean))].sort();
     const r3 = v => Math.round(v*1000)/1000;
-    const body = months.map(m => { const t = pnl(m); return [m, t.n, r3(t.sales), r3(t.cost), r3(t.gross), r3(t.exp), r3(t.net), r3(t.buys)]; });
-    const a = pnl('all'); body.push([], ['TOTAL', a.n, r3(a.sales), r3(a.cost), r3(a.gross), r3(a.exp), r3(a.net), r3(a.buys)]);
-    return sheetOut('Profit', ['Month','Subscriptions','Sales KD','Credit Cost KD','Gross Profit KD','Expenses KD','Net Profit KD','Credit Purchases KD (info)'], body);
+    const body = months.map(m => { const t = pnl(m); return [m, t.n, r3(t.sales), r3(t.cost), r3(t.gross), r3(t.exp), r3(t.gift), r3(t.net), r3(t.buys)]; });
+    const a = pnl('all'); body.push([], ['TOTAL', a.n, r3(a.sales), r3(a.cost), r3(a.gross), r3(a.exp), r3(a.gift), r3(a.net), r3(a.buys)]);
+    return sheetOut('Profit', ['Month','Subscriptions','Sales KD','Credit Cost KD','Gross Profit KD','Expenses KD','Gifts Cost KD','Net Profit KD','Credit Purchases KD (info)'], body);
   }
   const l = listFor(expSel).sort((a,b) => a.end_date.localeCompare(b.end_date));
   if(!l.length){ toast('ما في بيانات بهالتقرير'); return; }
@@ -868,7 +958,7 @@ function doExport(){
   const head = ['Date','Customer'].concat(pw?['Password']:[], ['WhatsApp','Country','Subscription','Months','Free Months','Devices','Start Date','End Date','Days Left','Payment','Sell KD','Cost KD','Free Cost KD','Profit KD','Notes','Status']);
   const data = [head].concat(l.map(r => {
     const d = daysLeft(r.end_date);
-    return [D(r.pay_date), r.customer].concat(pw?[r.password||'']:[], [r.whatsapp||'', r.country||'', r.plan==='4K'?'Silver 4K':'Gold 8K', r.months||'', r.free_months||0, r.devices||1,
+    return [D(r.pay_date), r.customer].concat(pw?[r.password||'']:[], [r.whatsapp||'', r.country||'', PLAN_NAME(r.plan) + (r.is_gift?' (Gift)':''), r.months||'', r.free_months||0, r.devices||1,
       D(r.start_date), D(r.end_date), Math.max(d,0), r.payment||'', Number(r.sell_kd||0), Number(r.cost_kd||0), Number(r.free_cost||0), Number(r.profit_kd||0), r.notes||'',
       d<0 ? 'غير فعال' : 'فعال']);
   }));
