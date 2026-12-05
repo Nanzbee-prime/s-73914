@@ -482,7 +482,7 @@ function waLink(r){
 
 // ---------- paste helpers ----------
 const AR_DIG = s => s.replace(/[٠-٩]/g, d => d.charCodeAt(0)-0x0660).replace(/[۰-۹]/g, d => d.charCodeAt(0)-0x06F0);
-const INVIS = /[​-‏‪-‮⁦-⁩﻿ ]/g;
+const INVIS = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF\u00A0]/g;
 function cleanTxt(s){ return AR_DIG(String(s||'').replace(INVIS,'')).trim(); }
 function cleanNum(s){ return cleanTxt(s).replace(/[\s\-().]/g,'').replace(/^\+/,'00'); }
 function putVal(k, t){ $('f_'+k).value = k==='whatsapp' ? cleanNum(t) : cleanTxt(t); }
