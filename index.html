@@ -12,54 +12,87 @@
 <title>Nanzbee Subs</title>
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%230b0b0d'/%3E%3Ctext x='90' y='118' font-size='96' font-family='Arial' font-weight='700' text-anchor='middle' fill='%23d4af37'%3EN%3C/text%3E%3C/svg%3E">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
-:root{--bg:#0b0b0d;--card:#16161a;--card2:#1e1e24;--line:#2a2a31;--txt:#f2f2f2;--mut:#9a9aa3;--gold:#d4af37;--gold2:#f0d77a;--green:#2fbf71;--orange:#f0a030;--red:#e5534b;--silver:#c0c4cc}
+:root{--bg:#0b0b0d;--card:#151519;--card2:#1d1d23;--line:#26262d;--txt:#f2f2f2;--mut:#8f8f99;--gold:#d4af37;--green:#2fbf71;--orange:#f0a030;--red:#e5534b;--silver:#c0c4cc}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;font-size:15px}
 body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .ltr{direction:ltr;unicode-bidi:isolate}
-.wrap{max-width:1000px;margin:0 auto;padding:14px}
+.wrap{max-width:820px;margin:0 auto;padding:12px}
 .hidden{display:none!important}
-h1{font-size:20px;margin:0;color:var(--gold)}
+h1{font-size:19px;margin:0;color:var(--gold)}
+h2{font-size:15px;margin:18px 0 8px;color:var(--mut);font-weight:600}
 button,input,select,textarea{font:inherit;color:inherit}
 input,select,textarea{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:11px 12px;outline:none;font-size:16px}
 input:focus,select:focus,textarea:focus{border-color:var(--gold)}
-label{display:block;font-size:13px;color:var(--mut);margin:10px 0 5px}
-.btn{border:0;border-radius:10px;padding:11px 16px;cursor:pointer;background:var(--card2);border:1px solid var(--line)}
+label{display:block;font-size:12px;color:var(--mut);margin:10px 0 5px}
+.btn{border-radius:10px;padding:10px 15px;cursor:pointer;background:var(--card2);border:1px solid var(--line);text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .btn.gold{background:var(--gold);color:#111;border-color:var(--gold);font-weight:700}
 .btn.red{background:transparent;color:var(--red);border-color:var(--red)}
+.btn.wa{background:#1f8f4e;border-color:#1f8f4e;color:#fff}
 .btn.sm{padding:7px 11px;font-size:13px;border-radius:8px}
 .btn:disabled{opacity:.5}
 .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;max-width:380px;margin:60px auto}
-.err{color:var(--red);font-size:14px;min-height:20px;margin-top:10px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center;cursor:pointer}
-.stat b{display:block;font-size:20px;margin-top:3px}
-.stat small{color:var(--mut);font-size:12px}
-.tools{display:flex;gap:8px;margin-bottom:10px}
-.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}
+.err{color:var(--red);font-size:14px;min-height:18px;margin-top:10px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 6px;text-align:center;cursor:pointer}
+.stat b{display:block;font-size:19px;margin-top:2px}
+.stat small{color:var(--mut);font-size:11px}
+.tools{display:flex;gap:8px;margin-bottom:8px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;scrollbar-width:none}
 .chip{white-space:nowrap;border:1px solid var(--line);background:var(--card);border-radius:20px;padding:6px 12px;font-size:13px;cursor:pointer}
 .chip.on{border-color:var(--gold);color:var(--gold)}
-.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
-.c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;border-right:4px solid var(--green)}
-.c.soon{border-right-color:var(--orange)}
-.c.exp{border-right-color:var(--red);opacity:.85}
-.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.name{font-weight:700;font-size:16px}
-.tag{font-size:11px;border-radius:6px;padding:2px 7px;border:1px solid}
+.count{color:var(--mut);font-size:12px;margin:2px 4px 6px}
+/* compact list */
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.it{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.it:last-child{border-bottom:0}
+.it:active{background:var(--card2)}
+.av{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none;font-size:15px}
+.mid{flex:1;min-width:0}
+.nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{color:var(--mut);font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{font-size:12px;font-weight:700;border-radius:20px;padding:4px 9px;white-space:nowrap;flex:none}
+.p-ok{background:rgba(47,191,113,.14);color:var(--green)}
+.p-soon{background:rgba(240,160,48,.16);color:var(--orange)}
+.p-exp{background:rgba(229,83,75,.15);color:var(--red)}
+.waic{width:34px;height:34px;border-radius:50%;background:#1f8f4e;display:flex;align-items:center;justify-content:center;flex:none}
+.waic svg{width:18px;height:18px;fill:#fff}
+.tag{font-size:10px;border-radius:5px;padding:1px 5px;border:1px solid;margin-inline-start:4px;vertical-align:1px}
 .t8{color:var(--gold);border-color:var(--gold)}
 .t4{color:var(--silver);border-color:var(--silver)}
-.days{font-weight:700;font-size:15px}
-.meta{color:var(--mut);font-size:13px;margin:6px 0;line-height:1.7}
-.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.wa{background:#1f8f4e;border-color:#1f8f4e;color:#fff}
-.empty{color:var(--mut);text-align:center;padding:40px 0}
+.more{display:block;width:100%;margin-top:8px}
+.empty{color:var(--mut);text-align:center;padding:36px 0}
+/* sheets */
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;justify-content:center;z-index:9}
-.sheet{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.sheet{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
 @media(min-width:700px){.modal{align-items:center}.sheet{border-radius:18px}}
+.shead{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 10px}
+/* profile */
+.ph{display:flex;align-items:center;gap:12px;margin:6px 0 12px}
+.ph .av{width:52px;height:52px;font-size:22px}
+.big{font-size:22px;font-weight:800}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cell{background:var(--card2);border-radius:10px;padding:8px 10px}
+.cell small{display:block;color:var(--mut);font-size:11px;margin-bottom:2px}
+.cell b{font-weight:600;font-size:14px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.hist{background:var(--card2);border-radius:10px;overflow:hidden}
+.hi{display:flex;justify-content:space-between;gap:8px;padding:9px 11px;border-bottom:1px solid var(--line);font-size:13px;cursor:pointer}
+.hi:last-child{border-bottom:0}
+.tot{display:flex;justify-content:space-between;color:var(--mut);font-size:13px;margin-top:8px}
+/* country picker */
+.cl{max-height:55vh;overflow:auto;margin-top:8px}
+.co{padding:11px 6px;border-bottom:1px solid var(--line);cursor:pointer}
+.co:active{background:var(--card2)}
+.pick{text-align:start;cursor:pointer}
+/* export */
+.opt{display:flex;align-items:center;justify-content:space-between;padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer}
+.opt.on{border-color:var(--gold)}
 .qr{background:#fff;border-radius:12px;padding:10px;width:200px;margin:10px auto;display:block}
 .code{font-size:26px;letter-spacing:8px;text-align:center}
 .toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--gold);color:#111;padding:10px 18px;border-radius:10px;font-weight:700;z-index:20}
@@ -86,9 +119,9 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 5px}
 <div id="vEnroll" class="wrap hidden">
   <div class="box">
     <h1>ربط تطبيق الأكواد</h1>
-    <p style="color:var(--mut);font-size:14px;line-height:1.7">مرة وحدة بس: افتح Google Authenticator على الآيفون، اكبس <b>+</b> ثم <b>Scan a QR code</b> وصوّر هالكود، وبعدين اكتب الرقم اللي بيطلع.</p>
+    <p style="color:var(--mut);font-size:14px;line-height:1.7">مرة وحدة بس: افتح Google Authenticator، اكبس <b>+</b> ثم <b>Scan a QR code</b> وصوّر الكود، وبعدين اكتب الرقم اللي بيطلع.</p>
     <img id="eQr" class="qr" alt="QR">
-    <p style="color:var(--mut);font-size:12px;text-align:center">أو أدخل هالمفتاح يدوياً:<br><span id="eSecret" class="ltr" style="color:var(--txt);word-break:break-all"></span></p>
+    <p style="color:var(--mut);font-size:12px;text-align:center">أو أدخل المفتاح يدوياً:<br><span id="eSecret" class="ltr" style="color:var(--txt);word-break:break-all"></span></p>
     <input id="eCode" class="code ltr" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000">
     <button class="btn gold" style="width:100%;margin-top:12px" onclick="doEnrollVerify()">تأكيد</button>
     <button class="btn sm" style="width:100%;margin-top:8px" onclick="doLogout()">خروج</button>
@@ -100,7 +133,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 5px}
 <div id="vCode" class="wrap hidden">
   <div class="box">
     <h1>الكود</h1>
-    <p style="color:var(--mut);font-size:14px">اكتب الرقم من Google Authenticator</p>
+    <p style="color:var(--mut);font-size:14px">اكتب الرقم من Google Authenticator (Nanzbee Subs)</p>
     <input id="cCode" class="code ltr" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000">
     <button class="btn gold" style="width:100%;margin-top:12px" onclick="doCode()">دخول</button>
     <button class="btn sm" style="width:100%;margin-top:8px" onclick="doLogout()">خروج</button>
@@ -113,6 +146,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 5px}
   <div class="top">
     <h1>Nanzbee Subs</h1>
     <div style="display:flex;gap:6px">
+      <button class="btn sm" onclick="openExport()">📊 تقرير</button>
       <button class="btn sm" onclick="load()">تحديث</button>
       <button class="btn sm" onclick="doLogout()">خروج</button>
     </div>
@@ -126,30 +160,36 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 5px}
   </div>
 
   <div class="tools">
-    <input id="q" placeholder="بحث: اسم، يوزر، رقم، دولة..." oninput="render()">
+    <input id="q" placeholder="🔍 بحث: يوزر، رقم، دولة، ملاحظة..." oninput="page=1;render()">
     <button class="btn gold" onclick="openForm()">+ جديد</button>
   </div>
 
   <div class="chips" id="chips"></div>
+  <div class="count" id="count"></div>
   <div id="list" class="list"></div>
+  <button id="moreBtn" class="btn more hidden" onclick="page++;render()">عرض المزيد</button>
   <div id="empty" class="empty hidden">ما في نتائج</div>
 </div>
 
+<!-- Profile -->
+<div id="mProf" class="modal hidden" onclick="if(event.target===this)closeM('mProf')">
+  <div class="sheet" id="profBody"></div>
+</div>
+
 <!-- Form -->
-<div id="mForm" class="modal hidden" onclick="if(event.target===this)closeForm()">
+<div id="mForm" class="modal hidden" onclick="if(event.target===this)closeM('mForm')">
   <div class="sheet">
-    <div class="row"><h1 id="fTitle">اشتراك جديد</h1><button class="btn sm" onclick="closeForm()">✕</button></div>
+    <div class="shead"><h1 id="fTitle">اشتراك جديد</h1><button class="btn sm" onclick="closeM('mForm')">✕</button></div>
     <div class="g2">
-      <div><label>اليوزر (Customer)</label><input id="f_customer" class="ltr"></div>
-      <div><label>الباسوورد</label><input id="f_password" class="ltr"></div>
+      <div><label>اليوزر (Customer)</label><input id="f_customer" class="ltr" autocapitalize="off" autocorrect="off"></div>
+      <div><label>الباسوورد</label><input id="f_password" class="ltr" autocapitalize="off" autocorrect="off"></div>
     </div>
     <div class="g2">
       <div><label>واتساب</label><input id="f_whatsapp" class="ltr" inputmode="tel" placeholder="965xxxxxxxx"></div>
-      <div><label>الدولة</label><input id="f_country" list="countries"></div>
+      <div><label>الدولة</label><button type="button" class="btn pick" style="width:100%;justify-content:flex-start" id="f_country_btn" onclick="openCountry()">اختر الدولة</button><input id="f_country" type="hidden"></div>
     </div>
-    <datalist id="countries"><option>الكويت</option><option>السعودية</option><option>الإمارات</option><option>قطر</option><option>البحرين</option><option>عمان</option><option>العراق</option><option>الأردن</option></datalist>
     <div class="g3">
-      <div><label>الباقة</label><select id="f_plan" onchange="autoEnd()"><option value="8K">ذهبي 8K</option><option value="4K">فضي 4K</option></select></div>
+      <div><label>الباقة</label><select id="f_plan"><option value="8K">ذهبي 8K</option><option value="4K">فضي 4K</option></select></div>
       <div><label>المدة (شهر)</label><select id="f_months" onchange="autoEnd()"><option>1</option><option>3</option><option>6</option><option selected>12</option></select></div>
       <div><label>الأجهزة</label><select id="f_devices"><option>1</option><option>2</option><option>3</option></select></div>
     </div>
@@ -167,11 +207,31 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 5px}
     </div>
     <label>ملاحظات</label>
     <textarea id="f_notes" rows="2"></textarea>
-    <div class="row" style="margin-top:16px">
+    <div style="display:flex;gap:8px;margin-top:16px">
       <button id="fDel" class="btn red hidden" onclick="delRow()">حذف</button>
       <button class="btn gold" style="flex:1" id="fSave" onclick="saveRow()">حفظ</button>
     </div>
     <div id="fErr" class="err"></div>
+  </div>
+</div>
+
+<!-- Country picker -->
+<div id="mCountry" class="modal hidden" onclick="if(event.target===this)closeM('mCountry')">
+  <div class="sheet">
+    <div class="shead"><h1>اختر الدولة</h1><button class="btn sm" onclick="closeM('mCountry')">✕</button></div>
+    <input id="cq" placeholder="🔍 اكتب اسم الدولة..." style="margin-top:10px" oninput="renderCountries()">
+    <div class="cl" id="clist"></div>
+  </div>
+</div>
+
+<!-- Export -->
+<div id="mExport" class="modal hidden" onclick="if(event.target===this)closeM('mExport')">
+  <div class="sheet">
+    <div class="shead"><h1>📊 تقرير Excel</h1><button class="btn sm" onclick="closeM('mExport')">✕</button></div>
+    <h2>شو بدك بالتقرير؟</h2>
+    <div id="expOpts"></div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--txt);margin-top:12px"><input type="checkbox" id="expPw" style="width:auto"> ضمّن الباسووردات بالملف</label>
+    <button class="btn gold" style="width:100%;margin-top:14px" onclick="doExport()">تنزيل ملف Excel</button>
   </div>
 </div>
 
@@ -182,24 +242,59 @@ const SB_URL = 'https://sntaqjwhtqvlytagztib.supabase.co';
 const SB_KEY = 'sb_publishable_5K6uHIVCXu4Pr5FqF8Jd4A_bG9RkdyB';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { storageKey: 'nsubs-auth', persistSession: true, autoRefreshToken: true } });
 
-const IDLE_MIN = 30;           // auto sign-out after 30 minutes without use
-const SOON_DAYS = 3;
-let rows = [], filter = 'latest', editId = null, enrollFactor = null;
+const IDLE_MIN = 30, SOON_DAYS = 3, PAGE = 50;
+let rows = [], filter = 'latest', page = 1, editId = null, enrollFactor = null, expSel = 'active';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function show(v){ ['vLogin','vEnroll','vCode','vMain'].forEach(x => $(x).classList.toggle('hidden', x !== v)); }
+function openM(id){ $(id).classList.remove('hidden'); }
+function closeM(id){ $(id).classList.add('hidden'); }
 function toast(t){ const e=$('toast'); e.textContent=t; e.classList.remove('hidden'); clearTimeout(toast.t); toast.t=setTimeout(()=>e.classList.add('hidden'),2000); }
 
-// ---------- dates (local, no time zone shifts) ----------
-function today(){ const d=new Date(); return ymd(d); }
+// ---------- countries (all, Arabic names + flags) ----------
+const PRI = 'KW SA AE QA BH OM IQ JO LB SY PS EG YE'.split(' ');
+const ALL = ('AF AL DZ AD AO AG AR AM AU AT AZ BS BH BD BB BY BE BZ BJ BT BO BA BW BR BN BG BF BI CV KH CM CA CF TD CL CN CO KM CG CD CR CI HR CU CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FJ FI FR GA GM GE DE GH GR GD GT GN GW GY HT HN HK HU IS IN ID IR IQ IE IT JM JP JO KZ KE KI KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MR MU MX FM MD MC MN ME MA MZ MM NA NR NP NL NZ NI NE NG KP MK NO OM PK PW PS PA PG PY PE PH PL PT PR QA RO RU RW KN LC VC WS SM ST SA SN RS SC SL SG SK SI SB SO ZA KR SS ES LK SD SR SE CH SY TW TJ TZ TH TL TG TO TT TN TR TM TV UG UA AE GB US UY UZ VU VA VE VN YE ZM ZW XK').split(' ');
+let DN; try { DN = new Intl.DisplayNames(['ar'], { type:'region' }); } catch(e) { DN = { of: c => c }; }
+const flag = c => c.length===2 ? String.fromCodePoint(...[...c].map(x => 0x1F1E6 + x.charCodeAt(0) - 65)) : '';
+const COUNTRIES = (() => {
+  const FIX = { PS:'فلسطين', SA:'السعودية', AE:'الإمارات', US:'أمريكا', GB:'بريطانيا' };
+  const nm = c => { if(FIX[c]) return FIX[c]; try { return DN.of(c) || c; } catch(e){ return c; } };
+  const rest = ALL.filter(c => !PRI.includes(c)).map(c => ({ c, n: nm(c) })).sort((a,b) => a.n.localeCompare(b.n,'ar'));
+  return [...PRI.map(c => ({ c, n: nm(c), top:true })), ...rest];
+})();
+const N2C = new Map(COUNTRIES.map(x => [x.n, x.c]));
+function cFlag(name){ const c = N2C.get(name); return c ? flag(c)+' ' : ''; }
+function openCountry(){ $('cq').value=''; renderCountries(); openM('mCountry'); setTimeout(()=>$('cq').focus(),50); }
+function renderCountries(){
+  const strip = s => s.replace(/^ال/, '');
+  const q = $('cq').value.trim(), qs = strip(q);
+  const hit = x => x.n.startsWith(q) || x.n.split(' ').some(w => w.startsWith(q) || (qs && strip(w).startsWith(qs))) || (q.length >= 3 && x.n.includes(q)) || x.c.toLowerCase() === q.toLowerCase();
+  const l = COUNTRIES.filter(x => !q || hit(x));
+  $('clist').innerHTML = (!q ? '<div class="co" onclick="pickCountry(\'\')" style="color:var(--mut)">— بدون —</div>' : '') +
+    l.map((x,i) => `<div class="co" onclick="pickCountry('${x.c}')" ${x.top && !q && i===PRI.length-1 ? 'style="border-bottom:2px solid var(--gold)"' : ''}>${flag(x.c)} ${esc(x.n)}</div>`).join('');
+}
+function pickCountry(c){ const x = COUNTRIES.find(y => y.c===c); setCountry(x ? x.n : ''); closeM('mCountry'); }
+function setCountry(name){ $('f_country').value = name || ''; $('f_country_btn').textContent = name ? cFlag(name)+name : 'اختر الدولة'; }
+
+// ---------- dates ----------
 function ymd(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function today(){ return ymd(new Date()); }
 function parse(s){ const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); }
 function addMonths(s,n){ const d=parse(s); const day=d.getDate(); d.setDate(1); d.setMonth(d.getMonth()+Number(n)); const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(); d.setDate(Math.min(day,last)); return ymd(d); }
 function daysLeft(end){ return Math.round((parse(end)-parse(today()))/86400000); }
 function fmt(s){ if(!s) return ''; const [y,m,d]=s.split('-'); return d+'/'+m+'/'+y; }
+const kd = v => Number(v||0).toFixed(3);
 
-// ---------- auth flow ----------
+function st(r){ const d=daysLeft(r.end_date); return d<0 ? 'exp' : (d<=SOON_DAYS ? 'soon' : 'ok'); }
+function dText(d){ return d<0 ? `منتهي من ${-d} يوم` : (d===0 ? 'بيخلص اليوم' : `باقي ${d} يوم`); }
+function dShort(d){ return d<0 ? 'منتهي' : (d===0 ? 'اليوم' : d+' يوم'); }
+const AVC = { ok:['rgba(47,191,113,.15)','var(--green)'], soon:['rgba(240,160,48,.16)','var(--orange)'], exp:['rgba(229,83,75,.15)','var(--red)'] };
+function av(r){ const s=st(r), c=AVC[s]; return `<div class="av" style="background:${c[0]};color:${c[1]}">${esc((r.customer||'?').trim().charAt(0).toUpperCase())}</div>`; }
+const planTag = p => `<span class="tag ${p==='4K'?'t4':'t8'}">${p==='4K'?'فضي 4K':'ذهبي 8K'}</span>`;
+const WA_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1-.7-.3-1.4-.7-2-1.3-.6-.5-1-1.1-1.4-1.8-.1-.2 0-.4.1-.5l.4-.5.3-.4v-.5l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.6.6-.9 1.4-.9 2.2.1.9.4 1.8 1 2.6 1.1 1.6 2.5 2.9 4.2 3.7.5.2.9.3 1.4.5.6.1 1.1.1 1.6 0 .5-.1 1.5-.6 1.7-1.2.2-.5.2-1 .1-1.2l-.4-.3z"/></svg>';
+
+// ---------- auth ----------
 async function route(){
   const { data:{ session } } = await sb.auth.getSession();
   if(!session){ show('vLogin'); return; }
@@ -209,48 +304,37 @@ async function route(){
   if(f && f.totp && f.totp.length){ show('vCode'); $('cCode').value=''; $('cCode').focus(); }
   else { await startEnroll(); }
 }
-
 async function doLogin(){
   $('lErr').textContent='';
   const { error } = await sb.auth.signInWithPassword({ email: $('lEmail').value.trim(), password: $('lPass').value });
   if(error){ $('lErr').textContent='الإيميل أو كلمة السر غلط'; return; }
-  $('lPass').value='';
-  route();
+  $('lPass').value=''; route();
 }
-
 async function startEnroll(){
   show('vEnroll'); $('eErr').textContent='';
   const { data: f } = await sb.auth.mfa.listFactors();
   for(const x of (f?.all || [])){ if(x.status !== 'verified') await sb.auth.mfa.unenroll({ factorId: x.id }); }
   const { data, error } = await sb.auth.mfa.enroll({ factorType:'totp', friendlyName:'Subs '+Date.now() });
   if(error){ $('eErr').textContent='خطأ: '+error.message; return; }
-  enrollFactor = data.id;
-  $('eQr').src = data.totp.qr_code;
-  $('eSecret').textContent = data.totp.secret;
+  enrollFactor = data.id; $('eQr').src = data.totp.qr_code; $('eSecret').textContent = data.totp.secret;
 }
-
 async function doEnrollVerify(){
   $('eErr').textContent='';
   const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: enrollFactor, code: $('eCode').value.trim() });
   if(error){ $('eErr').textContent='الكود غلط، جرّب الرقم الجديد'; return; }
   toast('تم ربط التطبيق ✓'); route();
 }
-
 async function doCode(){
   $('cErr').textContent='';
   const { data: f } = await sb.auth.mfa.listFactors();
-  const factor = f?.totp?.[0];
-  if(!factor){ route(); return; }
+  const factor = f?.totp?.[0]; if(!factor){ route(); return; }
   const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: factor.id, code: $('cCode').value.trim() });
   if(error){ $('cErr').textContent='الكود غلط، جرّب الرقم الجديد'; return; }
   route();
 }
+async function doLogout(){ await sb.auth.signOut(); rows=[]; $('list').innerHTML=''; ['mProf','mForm','mCountry','mExport'].forEach(closeM); show('vLogin'); }
+['lPass','eCode','cCode'].forEach(id => $(id).addEventListener('keydown', e => { if(e.key==='Enter') ({lPass:doLogin,eCode:doEnrollVerify,cCode:doCode})[id](); }));
 
-async function doLogout(){ await sb.auth.signOut(); rows=[]; $('list').innerHTML=''; show('vLogin'); }
-
-['lPass','eCode','cCode'].forEach(id => $(id).addEventListener('keydown', e => { if(e.key==='Enter'){ ({lPass:doLogin,eCode:doEnrollVerify,cCode:doCode})[id](); } }));
-
-// idle lock
 let lastUse = Date.now();
 ['click','keydown','touchstart','scroll'].forEach(ev => addEventListener(ev, () => lastUse = Date.now(), { passive:true }));
 setInterval(async () => { if(!$('vMain').classList.contains('hidden') && Date.now()-lastUse > IDLE_MIN*60000){ await doLogout(); toast('تم الخروج تلقائياً'); } }, 30000);
@@ -258,130 +342,195 @@ setInterval(async () => { if(!$('vMain').classList.contains('hidden') && Date.no
 // ---------- data ----------
 async function load(){
   const { data, error } = await sb.from('subscriptions').select('*').order('end_date', { ascending:false });
-  if(error){ toast('خطأ بالتحميل'); console.error(error); if(String(error.message).includes('JWT')) route(); return; }
-  rows = data || [];
-  render();
+  if(error){ toast('خطأ بالتحميل'); console.error(error); route(); return; }
+  rows = data || []; render();
 }
-
-// latest subscription per customer (by end date)
+const key = r => (r.customer||'').trim().toLowerCase();
 function latestRows(){
   const m = new Map();
-  for(const r of rows){ const k=r.customer.trim().toLowerCase(); const o=m.get(k); if(!o || r.end_date > o.end_date) m.set(k,r); }
+  for(const r of rows){ const k=key(r), o=m.get(k); if(!o || r.end_date > o.end_date) m.set(k,r); }
   return [...m.values()];
+}
+function historyOf(r){ return rows.filter(x => key(x)===key(r)).sort((a,b) => b.start_date.localeCompare(a.start_date)); }
+
+function listFor(f){
+  let l = f==='history' ? rows.slice() : latestRows();
+  if(f==='active') l = l.filter(r => daysLeft(r.end_date) >= 0);
+  if(f==='soon')   l = l.filter(r => st(r)==='soon');
+  if(f==='exp')    l = l.filter(r => daysLeft(r.end_date) < 0);
+  if(f==='8K'||f==='4K') l = l.filter(r => r.plan === f);
+  return l;
 }
 
 const FILTERS = [['latest','الكل'],['active','فعّال'],['soon','بيخلص قريباً'],['exp','منتهي'],['8K','ذهبي 8K'],['4K','فضي 4K'],['history','كل السجل']];
-function setF(f){ filter=f; render(); }
+function setF(f){ filter=f; page=1; render(); }
 
 function render(){
   $('chips').innerHTML = FILTERS.map(([k,t]) => `<span class="chip ${filter===k?'on':''}" onclick="setF('${k}')">${t}</span>`).join('');
-  const latest = latestRows();
-  const act = latest.filter(r => daysLeft(r.end_date) >= 0);
+  const latest = latestRows(), act = latest.filter(r => daysLeft(r.end_date) >= 0);
   $('sAct').textContent = act.length;
-  $('sSoon').textContent = act.filter(r => daysLeft(r.end_date) <= SOON_DAYS).length;
+  $('sSoon').textContent = act.filter(r => st(r)==='soon').length;
   $('sExp').textContent = latest.length - act.length;
   const mon = today().slice(0,7);
-  $('sProfit').textContent = rows.filter(r => (r.pay_date||'').slice(0,7) === mon).reduce((a,r) => a + Number(r.profit_kd||0), 0).toFixed(3);
+  $('sProfit').textContent = kd(rows.filter(r => (r.pay_date||'').slice(0,7)===mon).reduce((a,r) => a+Number(r.profit_kd||0), 0));
 
-  let list = filter === 'history' ? rows.slice() : latest;
-  if(filter==='active') list = list.filter(r => daysLeft(r.end_date) >= 0);
-  if(filter==='soon')   list = list.filter(r => { const d=daysLeft(r.end_date); return d>=0 && d<=SOON_DAYS; });
-  if(filter==='exp')    list = list.filter(r => daysLeft(r.end_date) < 0);
-  if(filter==='8K'||filter==='4K') list = list.filter(r => r.plan === filter);
+  let l = listFor(filter);
   const q = $('q').value.trim().toLowerCase();
-  if(q) list = list.filter(r => [r.customer,r.whatsapp,r.country,r.notes,r.payment].some(v => String(v||'').toLowerCase().includes(q)));
-  list.sort((a,b) => filter==='history' ? (b.pay_date||'').localeCompare(a.pay_date||'') : daysLeft(a.end_date) - daysLeft(b.end_date));
+  if(q) l = l.filter(r => [r.customer,r.whatsapp,r.country,r.notes,r.payment].some(v => String(v||'').toLowerCase().includes(q)));
+  if(filter==='history') l.sort((a,b) => (b.pay_date||'').localeCompare(a.pay_date||''));
+  else l.sort((a,b) => { const da=daysLeft(a.end_date), db=daysLeft(b.end_date); return (da<0)-(db<0) || (da<0 ? db-da : da-db); });
 
-  $('empty').classList.toggle('hidden', list.length > 0);
-  $('list').innerHTML = list.map(card).join('');
+  $('count').textContent = l.length ? `${l.length} ${filter==='history'?'اشتراك':'عميل'}` : '';
+  $('empty').classList.toggle('hidden', l.length > 0);
+  $('list').classList.toggle('hidden', l.length === 0);
+  const shown = l.slice(0, page*PAGE);
+  $('list').innerHTML = shown.map(item).join('');
+  $('moreBtn').classList.toggle('hidden', l.length <= shown.length);
 }
 
-function card(r){
-  const d = daysLeft(r.end_date);
-  const cls = d < 0 ? 'exp' : (d <= SOON_DAYS ? 'soon' : '');
-  const dTxt = d < 0 ? `منتهي من ${-d} يوم` : (d === 0 ? 'بيخلص اليوم' : `باقي ${d} يوم`);
-  const dCol = d < 0 ? 'var(--red)' : (d <= SOON_DAYS ? 'var(--orange)' : 'var(--green)');
-  const wa = waLink(r);
-  return `<div class="c ${cls}">
-    <div class="row"><span class="name ltr">${esc(r.customer)}</span>
-      <span class="tag ${r.plan==='4K'?'t4':'t8'}">${r.plan==='4K'?'فضي 4K':'ذهبي 8K'} · ${r.months||'?'} شهر${r.devices>1?' · '+r.devices+' أجهزة':''}</span></div>
-    <div class="days" style="color:${dCol};margin-top:6px">${dTxt}</div>
-    <div class="meta">
-      من <span class="ltr">${fmt(r.start_date)}</span> إلى <span class="ltr">${fmt(r.end_date)}</span><br>
-      ${r.country?esc(r.country)+' · ':''}${esc(r.payment||'')} · دفع <span class="ltr">${fmt(r.pay_date)}</span><br>
-      بيع <span class="ltr">${Number(r.sell_kd||0).toFixed(3)}</span> · ربح <span class="ltr" style="color:var(--gold)">${Number(r.profit_kd||0).toFixed(3)}</span> KD
-      ${r.notes?'<br>📝 '+esc(r.notes):''}
-    </div>
-    <div class="meta">باسوورد: <span class="ltr" id="pw_${r.id}">••••••</span></div>
-    <div class="acts">
-      ${wa?`<a class="btn sm wa" href="${wa}" target="_blank" rel="noopener">واتساب</a>`:''}
-      <button class="btn sm" onclick="togglePw('${r.id}')">إظهار</button>
-      <button class="btn sm" onclick="copyTxt('${r.id}')">نسخ اليوزر والباس</button>
-      <button class="btn sm gold" onclick="renew('${r.id}')">تجديد</button>
-      <button class="btn sm" onclick="openForm('${r.id}')">تعديل</button>
-    </div>
+function item(r){
+  const d = daysLeft(r.end_date), s = st(r), wa = waLink(r);
+  const sub = filter==='history'
+    ? `دفع <span class="ltr">${fmt(r.pay_date)}</span> · ${r.months||'?'} شهر · <span class="ltr">${kd(r.sell_kd)}</span> KD`
+    : `${cFlag(r.country)}ينتهي <span class="ltr">${fmt(r.end_date)}</span>${r.devices>1?' · '+r.devices+' أجهزة':''}`;
+  return `<div class="it" onclick="openProf('${r.id}')">
+    ${av(r)}
+    <div class="mid"><div class="nm"><span class="ltr">${esc(r.customer)}</span>${planTag(r.plan)}</div><div class="sub">${sub}</div></div>
+    <span class="pill p-${s}">${dShort(d)}</span>
+    ${wa ? `<a class="waic" href="${wa}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="واتساب">${WA_SVG}</a>` : ''}
   </div>`;
 }
+
+// ---------- profile ----------
+function byId(id){ return rows.find(r => r.id === id); }
+function openProf(id){
+  const r0 = byId(id); if(!r0) return;
+  const hist = historyOf(r0), r = hist.reduce((a,b) => b.end_date > a.end_date ? b : a, hist[0]);
+  const d = daysLeft(r.end_date), s = st(r), c = AVC[s], wa = waLink(r);
+  const paid = hist.reduce((a,x) => a+Number(x.sell_kd||0), 0), prof = hist.reduce((a,x) => a+Number(x.profit_kd||0), 0);
+  $('profBody').innerHTML = `
+    <div class="shead"><span></span><button class="btn sm" onclick="closeM('mProf')">✕</button></div>
+    <div class="ph">${av(r)}<div style="min-width:0">
+      <div class="big ltr" style="text-align:start">${esc(r.customer)}</div>
+      <div style="margin-top:3px">${planTag(r.plan)} <span class="pill p-${s}" style="margin-inline-start:4px">${dText(d)}</span></div>
+    </div></div>
+    <div class="info">
+      <div class="cell"><small>البدء</small><b class="ltr">${fmt(r.start_date)}</b></div>
+      <div class="cell"><small>الانتهاء</small><b class="ltr" style="color:${c[1]}">${fmt(r.end_date)}</b></div>
+      <div class="cell"><small>المدة</small><b>${r.months||'?'} شهر · ${r.devices||1} ${r.devices>1?'أجهزة':'جهاز'}</b></div>
+      <div class="cell"><small>الدولة</small><b>${r.country ? cFlag(r.country)+esc(r.country) : '-'}</b></div>
+      <div class="cell"><small>واتساب</small><b class="ltr">${esc(r.whatsapp||'-')}</b></div>
+      <div class="cell"><small>آخر دفعة</small><b><span class="ltr">${fmt(r.pay_date)}</span> · ${esc(r.payment||'-')}</b></div>
+      <div class="cell"><small>البيع / التكلفة KD</small><b class="ltr">${kd(r.sell_kd)} / ${kd(r.cost_kd)}</b></div>
+      <div class="cell"><small>الربح KD</small><b class="ltr" style="color:var(--gold)">${kd(r.profit_kd)}</b></div>
+      <div class="cell" style="grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <div><small>الباسوورد</small><b class="ltr" id="pw">••••••</b></div>
+        <button class="btn sm" onclick="togglePw('${r.id}')">إظهار</button>
+      </div>
+      ${r.notes ? `<div class="cell" style="grid-column:1/-1"><small>ملاحظات</small><b>${esc(r.notes)}</b></div>` : ''}
+    </div>
+    <div class="acts">
+      ${wa ? `<a class="btn wa" href="${wa}" target="_blank" rel="noopener">واتساب</a>` : `<button class="btn" disabled>لا يوجد رقم</button>`}
+      <button class="btn gold" onclick="renew('${r.id}')">تجديد</button>
+      <button class="btn" onclick="copyTxt('${r.id}')">نسخ اليوزر والباس</button>
+      <button class="btn" onclick="openForm('${r.id}')">تعديل</button>
+    </div>
+    <h2>سجل الاشتراكات (${hist.length})</h2>
+    <div class="hist">${hist.map(x => `<div class="hi" onclick="openForm('${x.id}')">
+        <span><span class="ltr">${fmt(x.start_date)}</span> ← <span class="ltr">${fmt(x.end_date)}</span><br><span style="color:var(--mut)">${x.plan==='4K'?'فضي':'ذهبي'} · ${x.months||'?'} شهر · ${esc(x.payment||'')}</span></span>
+        <span style="text-align:end"><span class="ltr">${kd(x.sell_kd)}</span> KD<br><span class="ltr" style="color:var(--gold)">+${kd(x.profit_kd)}</span></span>
+      </div>`).join('')}</div>
+    <div class="tot"><span>إجمالي المدفوع: <b class="ltr">${kd(paid)}</b> KD</span><span>إجمالي الربح: <b class="ltr" style="color:var(--gold)">${kd(prof)}</b> KD</span></div>`;
+  openM('mProf');
+}
+function togglePw(id){ const e=$('pw'), r=byId(id); e.textContent = e.textContent.startsWith('•') ? (r.password||'-') : '••••••'; }
+async function copyTxt(id){ const r=byId(id); try{ await navigator.clipboard.writeText(`Username: ${r.customer}\nPassword: ${r.password||''}`); toast('تم النسخ ✓'); }catch(e){ toast('ما قدرت أنسخ'); } }
 
 function waNum(n){ let s=String(n||'').replace(/\D/g,''); if(s.startsWith('00')) s=s.slice(2); if(s.length===8) s='965'+s; return s; }
 function waLink(r){
   const n = waNum(r.whatsapp); if(!n) return '';
-  const d = daysLeft(r.end_date);
-  const msg = d < 0
+  const msg = daysLeft(r.end_date) < 0
     ? `مرحباً، نود إعلامك بأن اشتراكك في Nanzbee قد انتهى بتاريخ ${fmt(r.end_date)}. يسعدنا تجديده لك، تواصل معنا هنا.`
     : `مرحباً، نود تذكيرك بأن اشتراكك في Nanzbee ينتهي بتاريخ ${fmt(r.end_date)}. للتجديد تواصل معنا هنا.`;
   return 'https://wa.me/' + n + '?text=' + encodeURIComponent(msg);
 }
-function byId(id){ return rows.find(r => r.id === id); }
-function togglePw(id){ const e=$('pw_'+id), r=byId(id); e.textContent = e.textContent.startsWith('•') ? (r.password||'-') : '••••••'; }
-async function copyTxt(id){ const r=byId(id); try{ await navigator.clipboard.writeText(`Username: ${r.customer}\nPassword: ${r.password||''}`); toast('تم النسخ ✓'); }catch(e){ toast('ما قدرت أنسخ'); } }
 
 // ---------- form ----------
-const FIELDS = ['customer','password','whatsapp','country','plan','months','devices','pay_date','start_date','end_date','payment','sell_kd','cost_kd','notes'];
+const FIELDS = ['customer','password','whatsapp','plan','months','devices','pay_date','start_date','end_date','payment','sell_kd','cost_kd','notes'];
 function openForm(id, preset){
   editId = id || null; $('fErr').textContent='';
-  const r = id ? byId(id) : (preset || { plan:'8K', months:12, devices:1, pay_date:today(), start_date:today(), payment:'KNET' });
+  const r = id ? byId(id) : (preset || { plan:'8K', months:12, devices:1, pay_date:today(), start_date:today(), payment:'KNET', country:'الكويت' });
   FIELDS.forEach(k => $('f_'+k).value = r[k] ?? '');
+  setCountry(r.country || '');
   if(!r.end_date) autoEnd();
   $('fTitle').textContent = id ? 'تعديل' : (preset ? 'تجديد' : 'اشتراك جديد');
   $('fDel').classList.toggle('hidden', !id);
-  showProfit();
-  $('mForm').classList.remove('hidden');
+  showProfit(); openM('mForm');
 }
-function closeForm(){ $('mForm').classList.add('hidden'); }
 function autoEnd(){ const s=$('f_start_date').value, m=$('f_months').value; if(s && m) $('f_end_date').value = addMonths(s, m); }
-function showProfit(){ const p=(Number($('f_sell_kd').value||0)-Number($('f_cost_kd').value||0)); $('f_profit').value = p.toFixed(3); }
-
+function showProfit(){ $('f_profit').value = kd(Number($('f_sell_kd').value||0) - Number($('f_cost_kd').value||0)); }
 function renew(id){
-  const o = byId(id);
-  const start = o.end_date >= today() ? o.end_date : today();
+  const o = byId(id), start = o.end_date >= today() ? o.end_date : today();
+  closeM('mProf');
   openForm(null, { customer:o.customer, password:o.password, whatsapp:o.whatsapp, country:o.country, plan:o.plan, months:o.months||12, devices:o.devices||1,
                    pay_date:today(), start_date:start, payment:o.payment, sell_kd:o.sell_kd, cost_kd:o.cost_kd, notes:'' });
 }
-
 async function saveRow(){
   $('fErr').textContent='';
   const v = {}; FIELDS.forEach(k => v[k] = $('f_'+k).value.trim());
+  v.country = $('f_country').value || null;
   if(!v.customer){ $('fErr').textContent='اكتب اليوزر'; return; }
   if(!v.start_date || !v.end_date){ $('fErr').textContent='تاريخ البدء والانتهاء مطلوبين'; return; }
   ['months','devices'].forEach(k => v[k] = Number(v[k]));
   ['sell_kd','cost_kd'].forEach(k => v[k] = v[k]==='' ? null : Number(v[k]));
-  ['password','whatsapp','country','notes','payment'].forEach(k => { if(v[k]==='') v[k]=null; });
+  ['password','whatsapp','notes','payment'].forEach(k => { if(v[k]==='') v[k]=null; });
   if(!v.pay_date) v.pay_date = today();
   $('fSave').disabled = true;
   const res = editId ? await sb.from('subscriptions').update(v).eq('id', editId) : await sb.from('subscriptions').insert(v);
   $('fSave').disabled = false;
   if(res.error){ $('fErr').textContent='ما انحفظ: '+res.error.message; return; }
-  closeForm(); toast('تم الحفظ ✓'); load();
+  closeM('mForm'); closeM('mProf'); toast('تم الحفظ ✓'); load();
 }
-
 async function delRow(){
   if(!editId) return;
   const r = byId(editId);
-  if(prompt(`للحذف اكتب اسم العميل: ${r.customer}`) !== r.customer) return;
+  if(prompt(`للحذف اكتب اليوزر: ${r.customer}`) !== r.customer) return;
   const { error } = await sb.from('subscriptions').delete().eq('id', editId);
   if(error){ $('fErr').textContent='ما انحذف: '+error.message; return; }
-  closeForm(); toast('تم الحذف'); load();
+  closeM('mForm'); closeM('mProf'); toast('تم الحذف'); load();
+}
+
+// ---------- Excel export ----------
+const EXP = [['active','العملاء الفعّالين'],['soon','اللي قرّب ينتهي (٣ أيام)'],['exp','العملاء المنتهين'],['latest','كل العملاء (آخر اشتراك)'],['history','كل السجل (كل الدفعات)']];
+function openExport(){ renderExp(); openM('mExport'); }
+function renderExp(){
+  $('expOpts').innerHTML = EXP.map(([k,t]) => `<div class="opt ${expSel===k?'on':''}" onclick="expSel='${k}';renderExp()"><span>${t}</span><b>${listFor(k).length}</b></div>`).join('');
+}
+function doExport(){
+  if(typeof XLSX === 'undefined'){ toast('مكتبة Excel ما تحمّلت، جرّب تحديث'); return; }
+  const l = listFor(expSel).sort((a,b) => a.end_date.localeCompare(b.end_date));
+  if(!l.length){ toast('ما في بيانات بهالتقرير'); return; }
+  const pw = $('expPw').checked;
+  const head = ['Date','Customer'].concat(pw?['Password']:[], ['WhatsApp','Country','Subscription','Months','Devices','Start Date','End Date','Days Left','Payment','Sell KD','Cost KD','Profit KD','Notes','Status']);
+  const D = s => s ? parse(s) : '';
+  const data = [head].concat(l.map(r => {
+    const d = daysLeft(r.end_date);
+    return [D(r.pay_date), r.customer].concat(pw?[r.password||'']:[], [r.whatsapp||'', r.country||'', r.plan==='4K'?'Silver 4K':'Gold 8K', r.months||'', r.devices||1,
+      D(r.start_date), D(r.end_date), Math.max(d,0), r.payment||'', Number(r.sell_kd||0), Number(r.cost_kd||0), Number(r.profit_kd||0), r.notes||'',
+      d<0 ? 'غير فعال' : 'فعال']);
+  }));
+  const n = l.length, col = head.indexOf('Sell KD');
+  const tot = new Array(head.length).fill(''); tot[1] = 'TOTAL ('+n+')';
+  ['sell_kd','cost_kd','profit_kd'].forEach((k,j) => tot[col+j] = Math.round(l.reduce((a,r) => a + Number(r[k]||0), 0)*1000)/1000);
+  data.push([], tot);
+  const ws = XLSX.utils.aoa_to_sheet(data, { cellDates:true, dateNF:'dd/mm/yyyy' });
+  ws['!cols'] = head.map(h => ({ wch: Math.max(10, h.length+3) }));
+  ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s:{r:0,c:0}, e:{r:n, c:head.length-1} }) };
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Report');
+  const name = { active:'Active', soon:'Expiring', exp:'Expired', latest:'All-Customers', history:'All-History' }[expSel];
+  XLSX.writeFile(wb, `Nanzbee-${name}-${today()}.xlsx`);
+  closeM('mExport'); toast('تم تنزيل التقرير ✓');
 }
 
 route();
