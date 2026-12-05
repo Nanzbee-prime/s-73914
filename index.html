@@ -450,9 +450,10 @@ async function copyTxt(id){ const r=byId(id); try{ await navigator.clipboard.wri
 function waNum(n){ let s=String(n||'').replace(/\D/g,''); if(s.startsWith('00')) s=s.slice(2); if(s.length===8) s='965'+s; return s; }
 function waLink(r){
   const n = waNum(r.whatsapp); if(!n) return '';
-  const msg = daysLeft(r.end_date) < 0
-    ? `مرحباً، نود إعلامك بأن اشتراكك في Nanzbee قد انتهى بتاريخ ${fmt(r.end_date)}. يسعدنا تجديده لك، تواصل معنا هنا.`
-    : `مرحباً، نود تذكيرك بأن اشتراكك في Nanzbee ينتهي بتاريخ ${fmt(r.end_date)}. للتجديد تواصل معنا هنا.`;
+  const end = r.end_date, sub = r.customer;
+  const msg = daysLeft(end) < 0
+    ? `مرحباً بك 🌟\n\nنود إعلامك بأن اشتراكك معنا قد انتهى بتاريخ [${end}].\n\nرقم الاشتراك: ${sub}\n\nفي حال رغبتك بالتجديد والعودة إلينا، يسعدنا خدمتك وتجديد اشتراكك.\n\nشكراً لاختيارك لنا وثقتك بخدمتنا.\n\nNanzbee 📺`
+    : `مرحباً بك 🌟\n\nنود تذكيرك بأن اشتراكك معنا قد قارب على الانتهاء، وتاريخ انتهاء الخدمة هو [${end}].\n\nرقم الاشتراك: ${sub}\n\nفي حال رغبتك بالتجديد والاستمرار معنا، يسعدنا خدمتك وتجديد اشتراكك.\n\nشكراً لاختيارك لنا وثقتك بخدمتنا.\n\nNanzbee 📺`;
   return 'https://wa.me/' + n + '?text=' + encodeURIComponent(msg);
 }
 
