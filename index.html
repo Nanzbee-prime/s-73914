@@ -90,6 +90,10 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 5px}
 .co{padding:11px 6px;border-bottom:1px solid var(--line);cursor:pointer}
 .co:active{background:var(--card2)}
 .pick{text-align:start;cursor:pointer}
+.dw{position:relative}
+.dshow{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:16px;min-height:46px;direction:ltr;text-align:center;white-space:nowrap}
+.dw input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.free{color:var(--gold)}
 .fl{width:20px;height:14px;object-fit:cover;border-radius:2px;vertical-align:-2px;margin-inline-end:4px;display:inline-block}
 /* export */
 .opt{display:flex;align-items:center;justify-content:space-between;padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer}
@@ -157,7 +161,7 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 5px}
     <div class="stat" onclick="setF('active')"><small>فعّال</small><b id="sAct" style="color:var(--green)">0</b></div>
     <div class="stat" onclick="setF('soon')"><small>بيخلص خلال ٣ أيام</small><b id="sSoon" style="color:var(--orange)">0</b></div>
     <div class="stat" onclick="setF('exp')"><small>منتهي</small><b id="sExp" style="color:var(--red)">0</b></div>
-    <div class="stat"><small>ربح هالشهر KD</small><b id="sProfit" class="ltr" style="color:var(--gold)">0</b></div>
+    <div class="stat" onclick="openProfit()"><small id="sProfitLbl">ربح هالشهر KD ▾</small><b id="sProfit" class="ltr" style="color:var(--gold)">0</b></div>
   </div>
 
   <div class="tools">
@@ -195,9 +199,13 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 5px}
       <div><label>الأجهزة</label><select id="f_devices"><option>1</option><option>2</option><option>3</option></select></div>
     </div>
     <div class="g3">
-      <div><label>تاريخ الدفع</label><input id="f_pay_date" type="date"></div>
-      <div><label>البدء</label><input id="f_start_date" type="date" onchange="autoEnd()"></div>
-      <div><label>الانتهاء</label><input id="f_end_date" type="date"></div>
+      <div><label>تاريخ الدفع</label><div class="dw"><div class="dshow" id="d_pay_date">-</div><input id="f_pay_date" type="date" onchange="syncDates()" onclick="try{this.showPicker()}catch(e){}"></div></div>
+      <div><label>البدء</label><div class="dw"><div class="dshow" id="d_start_date">-</div><input id="f_start_date" type="date" onchange="autoEnd();syncDates()" onclick="try{this.showPicker()}catch(e){}"></div></div>
+      <div><label>الانتهاء</label><div class="dw"><div class="dshow" id="d_end_date">-</div><input id="f_end_date" type="date" onchange="syncDates()" onclick="try{this.showPicker()}catch(e){}"></div></div>
+    </div>
+    <div class="g2">
+      <div><label>أشهر مجانية 🎁</label><select id="f_free_months" onchange="autoEnd()"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>12</option></select></div>
+      <div><label>تكلفة المجاني KD</label><input id="f_free_cost" type="number" step="0.001" inputmode="decimal" class="ltr" placeholder="0.000" oninput="showProfit()"></div>
     </div>
     <label>طريقة الدفع</label>
     <select id="f_payment"><option>KNET</option><option>Visa</option><option>PayPal</option><option>USDT</option><option>ومض WAMD</option><option>CliQ كليك</option><option>Western Union</option><option>كاش</option></select>
@@ -236,6 +244,15 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 5px}
   </div>
 </div>
 
+<!-- Profit by month -->
+<div id="mProfit" class="modal hidden" onclick="if(event.target===this)closeM('mProfit')">
+  <div class="sheet">
+    <div class="shead"><h1>💰 الأرباح</h1><button class="btn sm" onclick="closeM('mProfit')">✕</button></div>
+    <h2>اختار الشهر أو كل الأرباح</h2>
+    <div id="profList"></div>
+  </div>
+</div>
+
 <div id="toast" class="toast hidden"></div>
 
 <script>
@@ -244,6 +261,7 @@ const SB_KEY = 'sb_publishable_5K6uHIVCXu4Pr5FqF8Jd4A_bG9RkdyB';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { storageKey: 'nsubs-auth', persistSession: true, autoRefreshToken: true } });
 
 const IDLE_MIN = 30, SOON_DAYS = 3, PAGE = 50;
+let profitMonth = null; // null = current month, 'all' = everything, 'YYYY-MM' = chosen
 let rows = [], filter = 'latest', page = 1, editId = null, enrollFactor = null, expSel = 'active';
 
 const $ = id => document.getElementById(id);
@@ -333,7 +351,7 @@ async function doCode(){
   if(error){ $('cErr').textContent='الكود غلط، جرّب الرقم الجديد'; return; }
   route();
 }
-async function doLogout(){ await sb.auth.signOut(); rows=[]; $('list').innerHTML=''; ['mProf','mForm','mCountry','mExport'].forEach(closeM); show('vLogin'); }
+async function doLogout(){ await sb.auth.signOut(); rows=[]; $('list').innerHTML=''; ['mProf','mForm','mCountry','mExport','mProfit'].forEach(closeM); show('vLogin'); }
 ['lPass','eCode','cCode'].forEach(id => $(id).addEventListener('keydown', e => { if(e.key==='Enter') ({lPass:doLogin,eCode:doEnrollVerify,cCode:doCode})[id](); }));
 
 let lastUse = Date.now();
@@ -372,8 +390,10 @@ function render(){
   $('sAct').textContent = act.length;
   $('sSoon').textContent = act.filter(r => st(r)==='soon').length;
   $('sExp').textContent = latest.length - act.length;
-  const mon = today().slice(0,7);
-  $('sProfit').textContent = kd(rows.filter(r => (r.pay_date||'').slice(0,7)===mon).reduce((a,r) => a+Number(r.profit_kd||0), 0));
+  const pm = profitMonth || today().slice(0,7);
+  const pr = pm==='all' ? rows : rows.filter(r => (r.pay_date||'').slice(0,7)===pm);
+  $('sProfit').textContent = kd(pr.reduce((a,r) => a+Number(r.profit_kd||0), 0));
+  $('sProfitLbl').textContent = (pm==='all' ? 'الربح الكلي' : (pm===today().slice(0,7) ? 'ربح هالشهر' : monName(pm))) + ' KD ▾';
 
   let l = listFor(filter);
   const q = $('q').value.trim().toLowerCase();
@@ -392,7 +412,7 @@ function render(){
 function item(r){
   const d = daysLeft(r.end_date), s = st(r), wa = waLink(r);
   const sub = filter==='history'
-    ? `دفع <span class="ltr">${fmt(r.pay_date)}</span> · ${r.months||'?'} شهر · <span class="ltr">${kd(r.sell_kd)}</span> KD`
+    ? `دفع <span class="ltr">${fmt(r.pay_date)}</span> · ${mText(r)} · <span class="ltr">${kd(r.sell_kd)}</span> KD`
     : `${cFlag(r.country)}ينتهي <span class="ltr">${fmt(r.end_date)}</span>${r.devices>1?' · '+r.devices+' أجهزة':''}`;
   return `<div class="it" onclick="openProf('${r.id}')">
     ${av(r)}
@@ -418,11 +438,11 @@ function openProf(id){
     <div class="info">
       <div class="cell"><small>البدء</small><b class="ltr">${fmt(r.start_date)}</b></div>
       <div class="cell"><small>الانتهاء</small><b class="ltr" style="color:${c[1]}">${fmt(r.end_date)}</b></div>
-      <div class="cell"><small>المدة</small><b>${r.months||'?'} شهر · ${r.devices||1} ${r.devices>1?'أجهزة':'جهاز'}</b></div>
+      <div class="cell"><small>المدة</small><b>${mText(r)} · ${r.devices||1} ${r.devices>1?'أجهزة':'جهاز'}</b></div>
       <div class="cell"><small>الدولة</small><b>${r.country ? cFlag(r.country)+esc(r.country) : '-'}</b></div>
       <div class="cell"><small>واتساب</small><b class="ltr">${esc(r.whatsapp||'-')}</b></div>
       <div class="cell"><small>آخر دفعة</small><b><span class="ltr">${fmt(r.pay_date)}</span> · ${esc(r.payment||'-')}</b></div>
-      <div class="cell"><small>البيع / التكلفة KD</small><b class="ltr">${kd(r.sell_kd)} / ${kd(r.cost_kd)}</b></div>
+      <div class="cell"><small>البيع / التكلفة KD</small><b class="ltr">${kd(r.sell_kd)} / ${kd(Number(r.cost_kd||0)+Number(r.free_cost||0))}</b>${r.free_cost>0?`<small class="free" style="margin-top:3px">منها مجاني <span class="ltr">${kd(r.free_cost)}</span></small>`:''}</div>
       <div class="cell"><small>الربح KD</small><b class="ltr" style="color:var(--gold)">${kd(r.profit_kd)}</b></div>
       <div class="cell" style="grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px">
         <div><small>الباسوورد</small><b class="ltr" id="pw">••••••</b></div>
@@ -438,7 +458,7 @@ function openProf(id){
     </div>
     <h2>سجل الاشتراكات (${hist.length})</h2>
     <div class="hist">${hist.map(x => `<div class="hi" onclick="openForm('${x.id}')">
-        <span><span class="ltr">${fmt(x.start_date)}</span> ← <span class="ltr">${fmt(x.end_date)}</span><br><span style="color:var(--mut)">${x.plan==='4K'?'فضي':'ذهبي'} · ${x.months||'?'} شهر · ${esc(x.payment||'')}</span></span>
+        <span><span class="ltr">${fmt(x.start_date)}</span> ← <span class="ltr">${fmt(x.end_date)}</span><br><span style="color:var(--mut)">${x.plan==='4K'?'فضي':'ذهبي'} · ${mText(x)} · ${esc(x.payment||'')}</span></span>
         <span style="text-align:end"><span class="ltr">${kd(x.sell_kd)}</span> KD<br><span class="ltr" style="color:var(--gold)">+${kd(x.profit_kd)}</span></span>
       </div>`).join('')}</div>
     <div class="tot"><span>إجمالي المدفوع: <b class="ltr">${kd(paid)}</b> KD</span><span>إجمالي الربح: <b class="ltr" style="color:var(--gold)">${kd(prof)}</b> KD</span></div>`;
@@ -458,24 +478,28 @@ function waLink(r){
 }
 
 // ---------- form ----------
-const FIELDS = ['customer','password','whatsapp','plan','months','devices','pay_date','start_date','end_date','payment','sell_kd','cost_kd','notes'];
+const FIELDS = ['customer','password','whatsapp','plan','months','free_months','devices','pay_date','start_date','end_date','payment','sell_kd','cost_kd','free_cost','notes'];
 function openForm(id, preset){
   editId = id || null; $('fErr').textContent='';
-  const r = id ? byId(id) : (preset || { plan:'8K', months:12, devices:1, pay_date:today(), start_date:today(), payment:'KNET', country:'الكويت' });
+  const r = id ? byId(id) : (preset || { plan:'8K', months:12, free_months:0, devices:1, pay_date:today(), start_date:today(), payment:'KNET', country:'الكويت' });
   FIELDS.forEach(k => $('f_'+k).value = r[k] ?? '');
   setCountry(r.country || '');
+  if(!$('f_free_months').value) $('f_free_months').value = '0';
   if(!r.end_date) autoEnd();
+  syncDates();
   $('fTitle').textContent = id ? 'تعديل' : (preset ? 'تجديد' : 'اشتراك جديد');
   $('fDel').classList.toggle('hidden', !id);
   showProfit(); openM('mForm');
 }
-function autoEnd(){ const s=$('f_start_date').value, m=$('f_months').value; if(s && m) $('f_end_date').value = addMonths(s, m); }
-function showProfit(){ $('f_profit').value = kd(Number($('f_sell_kd').value||0) - Number($('f_cost_kd').value||0)); }
+function autoEnd(){ const s=$('f_start_date').value, m=Number($('f_months').value)+Number($('f_free_months').value||0); if(s && m) $('f_end_date').value = addMonths(s, m); syncDates(); }
+function syncDates(){ ['pay_date','start_date','end_date'].forEach(k => $('d_'+k).textContent = fmt($('f_'+k).value) || '-'); }
+function mText(r){ return `${r.months||'?'} شهر` + (r.free_months>0 ? ` <span class="free">+ ${r.free_months} مجاني 🎁</span>` : ''); }
+function showProfit(){ $('f_profit').value = kd(Number($('f_sell_kd').value||0) - Number($('f_cost_kd').value||0) - Number($('f_free_cost').value||0)); }
 function renew(id){
   const o = byId(id), start = o.end_date >= today() ? o.end_date : today();
   closeM('mProf');
   openForm(null, { customer:o.customer, password:o.password, whatsapp:o.whatsapp, country:o.country, plan:o.plan, months:o.months||12, devices:o.devices||1,
-                   pay_date:today(), start_date:start, payment:o.payment, sell_kd:o.sell_kd, cost_kd:o.cost_kd, notes:'' });
+                   pay_date:today(), start_date:start, payment:o.payment, sell_kd:o.sell_kd, cost_kd:o.cost_kd, free_months:0, free_cost:null, notes:'' });
 }
 async function saveRow(){
   $('fErr').textContent='';
@@ -483,8 +507,9 @@ async function saveRow(){
   v.country = $('f_country').value || null;
   if(!v.customer){ $('fErr').textContent='اكتب اليوزر'; return; }
   if(!v.start_date || !v.end_date){ $('fErr').textContent='تاريخ البدء والانتهاء مطلوبين'; return; }
-  ['months','devices'].forEach(k => v[k] = Number(v[k]));
+  ['months','devices','free_months'].forEach(k => v[k] = Number(v[k]||0));
   ['sell_kd','cost_kd'].forEach(k => v[k] = v[k]==='' ? null : Number(v[k]));
+  v.free_cost = v.free_cost==='' ? 0 : Number(v.free_cost);
   ['password','whatsapp','notes','payment'].forEach(k => { if(v[k]==='') v[k]=null; });
   if(!v.pay_date) v.pay_date = today();
   $('fSave').disabled = true;
@@ -502,6 +527,20 @@ async function delRow(){
   closeM('mForm'); closeM('mProf'); toast('تم الحذف'); load();
 }
 
+// ---------- profit by month ----------
+let MF; try { MF = new Intl.DateTimeFormat('ar-u-ca-gregory-nu-latn', { month:'long', year:'numeric' }); } catch(e) { MF = null; }
+function monName(ym){ const [y,m] = ym.split('-').map(Number); return MF ? MF.format(new Date(y, m-1, 1)) : ym; }
+function openProfit(){
+  const cur = today().slice(0,7), sel = profitMonth || cur;
+  const months = [...new Set([cur, ...rows.map(r => (r.pay_date||'').slice(0,7)).filter(Boolean)])].sort().reverse();
+  const sum = l => ({ n:l.length, sell:l.reduce((a,r)=>a+Number(r.sell_kd||0),0), cost:l.reduce((a,r)=>a+Number(r.cost_kd||0)+Number(r.free_cost||0),0), prof:l.reduce((a,r)=>a+Number(r.profit_kd||0),0) });
+  const line = (key, title, l) => { const t = sum(l); return `<div class="opt ${sel===key?'on':''}" onclick="profitMonth='${key}';closeM('mProfit');render()">
+      <span>${title}<br><small style="color:var(--mut)">${t.n} دفعة · بيع <span class="ltr">${kd(t.sell)}</span> · تكلفة <span class="ltr">${kd(t.cost)}</span></small></span>
+      <b class="ltr" style="color:var(--gold)">${kd(t.prof)}</b></div>`; };
+  $('profList').innerHTML = line('all', '📊 كل الأرباح', rows) + months.map(m => line(m, monName(m), rows.filter(r => (r.pay_date||'').slice(0,7)===m))).join('');
+  openM('mProfit');
+}
+
 // ---------- Excel export ----------
 const EXP = [['active','العملاء الفعّالين'],['soon','اللي قرّب ينتهي (٣ أيام)'],['exp','العملاء المنتهين'],['latest','كل العملاء (آخر اشتراك)'],['history','كل السجل (كل الدفعات)']];
 function openExport(){ renderExp(); openM('mExport'); }
@@ -513,17 +552,17 @@ function doExport(){
   const l = listFor(expSel).sort((a,b) => a.end_date.localeCompare(b.end_date));
   if(!l.length){ toast('ما في بيانات بهالتقرير'); return; }
   const pw = $('expPw').checked;
-  const head = ['Date','Customer'].concat(pw?['Password']:[], ['WhatsApp','Country','Subscription','Months','Devices','Start Date','End Date','Days Left','Payment','Sell KD','Cost KD','Profit KD','Notes','Status']);
+  const head = ['Date','Customer'].concat(pw?['Password']:[], ['WhatsApp','Country','Subscription','Months','Free Months','Devices','Start Date','End Date','Days Left','Payment','Sell KD','Cost KD','Free Cost KD','Profit KD','Notes','Status']);
   const D = s => s ? parse(s) : '';
   const data = [head].concat(l.map(r => {
     const d = daysLeft(r.end_date);
-    return [D(r.pay_date), r.customer].concat(pw?[r.password||'']:[], [r.whatsapp||'', r.country||'', r.plan==='4K'?'Silver 4K':'Gold 8K', r.months||'', r.devices||1,
-      D(r.start_date), D(r.end_date), Math.max(d,0), r.payment||'', Number(r.sell_kd||0), Number(r.cost_kd||0), Number(r.profit_kd||0), r.notes||'',
+    return [D(r.pay_date), r.customer].concat(pw?[r.password||'']:[], [r.whatsapp||'', r.country||'', r.plan==='4K'?'Silver 4K':'Gold 8K', r.months||'', r.free_months||0, r.devices||1,
+      D(r.start_date), D(r.end_date), Math.max(d,0), r.payment||'', Number(r.sell_kd||0), Number(r.cost_kd||0), Number(r.free_cost||0), Number(r.profit_kd||0), r.notes||'',
       d<0 ? 'غير فعال' : 'فعال']);
   }));
   const n = l.length, col = head.indexOf('Sell KD');
   const tot = new Array(head.length).fill(''); tot[1] = 'TOTAL ('+n+')';
-  ['sell_kd','cost_kd','profit_kd'].forEach((k,j) => tot[col+j] = Math.round(l.reduce((a,r) => a + Number(r[k]||0), 0)*1000)/1000);
+  ['sell_kd','cost_kd','free_cost','profit_kd'].forEach((k,j) => tot[col+j] = Math.round(l.reduce((a,r) => a + Number(r[k]||0), 0)*1000)/1000);
   data.push([], tot);
   const ws = XLSX.utils.aoa_to_sheet(data, { cellDates:true, dateNF:'dd/mm/yyyy' });
   ws['!cols'] = head.map(h => ({ wch: Math.max(10, h.length+3) }));
