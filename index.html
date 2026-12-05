@@ -90,6 +90,7 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 5px}
 .co{padding:11px 6px;border-bottom:1px solid var(--line);cursor:pointer}
 .co:active{background:var(--card2)}
 .pick{text-align:start;cursor:pointer}
+.fl{width:20px;height:14px;object-fit:cover;border-radius:2px;vertical-align:-2px;margin-inline-end:4px;display:inline-block}
 /* export */
 .opt{display:flex;align-items:center;justify-content:space-between;padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer}
 .opt.on{border-color:var(--gold)}
@@ -256,7 +257,7 @@ function toast(t){ const e=$('toast'); e.textContent=t; e.classList.remove('hidd
 const PRI = 'KW SA AE QA BH OM IQ JO LB SY PS EG YE'.split(' ');
 const ALL = ('AF AL DZ AD AO AG AR AM AU AT AZ BS BH BD BB BY BE BZ BJ BT BO BA BW BR BN BG BF BI CV KH CM CA CF TD CL CN CO KM CG CD CR CI HR CU CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FJ FI FR GA GM GE DE GH GR GD GT GN GW GY HT HN HK HU IS IN ID IR IQ IE IT JM JP JO KZ KE KI KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MR MU MX FM MD MC MN ME MA MZ MM NA NR NP NL NZ NI NE NG KP MK NO OM PK PW PS PA PG PY PE PH PL PT PR QA RO RU RW KN LC VC WS SM ST SA SN RS SC SL SG SK SI SB SO ZA KR SS ES LK SD SR SE CH SY TW TJ TZ TH TL TG TO TT TN TR TM TV UG UA AE GB US UY UZ VU VA VE VN YE ZM ZW XK').split(' ');
 let DN; try { DN = new Intl.DisplayNames(['ar'], { type:'region' }); } catch(e) { DN = { of: c => c }; }
-const flag = c => c.length===2 ? String.fromCodePoint(...[...c].map(x => 0x1F1E6 + x.charCodeAt(0) - 65)) : '';
+const flag = c => c && c.length===2 ? `<img class="fl" src="https://flagcdn.com/w40/${c.toLowerCase()}.png" alt="" loading="lazy">` : '';
 const COUNTRIES = (() => {
   const FIX = { PS:'فلسطين', SA:'السعودية', AE:'الإمارات', US:'أمريكا', GB:'بريطانيا' };
   const nm = c => { if(FIX[c]) return FIX[c]; try { return DN.of(c) || c; } catch(e){ return c; } };
@@ -275,7 +276,7 @@ function renderCountries(){
     l.map((x,i) => `<div class="co" onclick="pickCountry('${x.c}')" ${x.top && !q && i===PRI.length-1 ? 'style="border-bottom:2px solid var(--gold)"' : ''}>${flag(x.c)} ${esc(x.n)}</div>`).join('');
 }
 function pickCountry(c){ const x = COUNTRIES.find(y => y.c===c); setCountry(x ? x.n : ''); closeM('mCountry'); }
-function setCountry(name){ $('f_country').value = name || ''; $('f_country_btn').textContent = name ? cFlag(name)+name : 'اختر الدولة'; }
+function setCountry(name){ $('f_country').value = name || ''; $('f_country_btn').innerHTML = name ? cFlag(name)+esc(name) : 'اختر الدولة'; }
 
 // ---------- dates ----------
 function ymd(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
