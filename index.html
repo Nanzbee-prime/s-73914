@@ -91,6 +91,9 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 5px}
 .co:active{background:var(--card2)}
 .pick{text-align:start;cursor:pointer}
 .dw{position:relative}
+.pf{position:relative}
+.pf input{padding-left:44px}
+.pbtn{position:absolute;left:4px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:16px;cursor:pointer;padding:0}
 .dshow{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:16px;min-height:46px;direction:ltr;text-align:center;white-space:nowrap}
 .dw input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .free{color:var(--gold)}
@@ -186,11 +189,11 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 5px}
   <div class="sheet">
     <div class="shead"><h1 id="fTitle">اشتراك جديد</h1><button class="btn sm" onclick="closeM('mForm')">✕</button></div>
     <div class="g2">
-      <div><label>اليوزر (Customer)</label><input id="f_customer" class="ltr" autocapitalize="off" autocorrect="off"></div>
-      <div><label>الباسوورد</label><input id="f_password" class="ltr" autocapitalize="off" autocorrect="off"></div>
+      <div><label>اليوزر (Customer)</label><div class="pf"><input id="f_customer" class="ltr" autocapitalize="off" autocorrect="off"><button type="button" class="pbtn" onclick="pasteInto('customer')" title="لصق">📋</button></div></div>
+      <div><label>الباسوورد</label><div class="pf"><input id="f_password" class="ltr" autocapitalize="off" autocorrect="off"><button type="button" class="pbtn" onclick="pasteInto('password')" title="لصق">📋</button></div></div>
     </div>
     <div class="g2">
-      <div><label>واتساب</label><input id="f_whatsapp" class="ltr" inputmode="tel" placeholder="965xxxxxxxx"></div>
+      <div><label>واتساب</label><div class="pf"><input id="f_whatsapp" class="ltr" inputmode="tel" placeholder="965xxxxxxxx"><button type="button" class="pbtn" onclick="pasteInto('whatsapp')" title="لصق">📋</button></div></div>
       <div><label>الدولة</label><button type="button" class="btn pick" style="width:100%;justify-content:flex-start" id="f_country_btn" onclick="openCountry()">اختر الدولة</button><input id="f_country" type="hidden"></div>
     </div>
     <div class="g3">
@@ -476,6 +479,29 @@ function waLink(r){
     : `مرحباً بك 🌟\n\nنود تذكيرك بأن اشتراكك معنا قد قارب على الانتهاء، وتاريخ انتهاء الخدمة هو [${end}].\n\nرقم الاشتراك: ${sub}\n\nفي حال رغبتك بالتجديد والاستمرار معنا، يسعدنا خدمتك وتجديد اشتراكك.\n\nشكراً لاختيارك لنا وثقتك بخدمتنا.\n\nNanzbee 📺`;
   return 'https://wa.me/' + n + '?text=' + encodeURIComponent(msg);
 }
+
+// ---------- paste helpers ----------
+const AR_DIG = s => s.replace(/[٠-٩]/g, d => d.charCodeAt(0)-0x0660).replace(/[۰-۹]/g, d => d.charCodeAt(0)-0x06F0);
+const INVIS = /[​-‏‪-‮⁦-⁩﻿ ]/g;
+function cleanTxt(s){ return AR_DIG(String(s||'').replace(INVIS,'')).trim(); }
+function cleanNum(s){ return cleanTxt(s).replace(/[\s\-().]/g,'').replace(/^\+/,'00'); }
+function putVal(k, t){ $('f_'+k).value = k==='whatsapp' ? cleanNum(t) : cleanTxt(t); }
+async function pasteInto(k){
+  let t = '';
+  try { t = await navigator.clipboard.readText(); } catch(e) {}
+  if(!t && navigator.clipboard && navigator.clipboard.read){
+    try { for(const it of await navigator.clipboard.read()){ for(const ty of it.types){ if(ty.startsWith('text/')){ t = await (await it.getType(ty)).text(); break; } } if(t) break; } } catch(e) {}
+  }
+  if(!t){ toast('ما قدرت أقرا النسخ، جرّب تنسخ مرة تانية'); return; }
+  putVal(k, t); toast('تم اللصق ✓');
+}
+['customer','password','whatsapp'].forEach(k => {
+  $('f_'+k).addEventListener('paste', e => {
+    const t = (e.clipboardData || window.clipboardData)?.getData('text/plain') || (e.clipboardData || window.clipboardData)?.getData('text') || '';
+    if(t){ e.preventDefault(); putVal(k, t); }
+  });
+  if(k==='whatsapp') $('f_'+k).addEventListener('blur', e => e.target.value = cleanNum(e.target.value));
+});
 
 // ---------- form ----------
 const FIELDS = ['customer','password','whatsapp','plan','months','free_months','devices','pay_date','start_date','end_date','payment','sell_kd','cost_kd','free_cost','notes'];
