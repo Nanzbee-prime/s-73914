@@ -97,6 +97,23 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 5px}
 .dshow{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:16px;min-height:46px;direction:ltr;text-align:center;white-space:nowrap}
 .dw input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .free{color:var(--gold)}
+body.app{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+.tabbar{position:fixed;bottom:0;left:0;right:0;background:rgba(15,15,18,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;justify-content:center;z-index:8;padding-bottom:env(safe-area-inset-bottom)}
+.tabbar div{flex:1;max-width:200px;text-align:center;padding:8px 0 9px;font-size:11px;color:var(--mut);cursor:pointer}
+.tabbar div b{display:block;font-size:20px;font-weight:400;margin-bottom:1px}
+.tabbar div.on{color:var(--gold)}
+.ccard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.ccard.g{border-color:rgba(212,175,55,.5)}
+.ccard.s{border-color:rgba(192,196,204,.45)}
+.bal{font-size:34px;font-weight:800;line-height:1.1}
+.warn{color:var(--orange);font-size:13px;margin-top:6px}
+.kv{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.kv:last-child{border-bottom:0}
+.kv.tot{font-weight:800;font-size:16px}
+.bar{height:6px;border-radius:3px;background:var(--card2);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--gold)}
+.hint{font-size:12px;color:var(--mut);margin-top:6px;min-height:16px}
+.period{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .fl{width:20px;height:14px;object-fit:cover;border-radius:2px;vertical-align:-2px;margin-inline-end:4px;display:inline-block}
 /* export */
 .opt{display:flex;align-items:center;justify-content:space-between;padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer}
@@ -159,12 +176,13 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 5px}
       <button class="btn sm" onclick="doLogout()">خروج</button>
     </div>
   </div>
+ <div id="tCust">
 
   <div class="stats">
     <div class="stat" onclick="setF('active')"><small>فعّال</small><b id="sAct" style="color:var(--green)">0</b></div>
     <div class="stat" onclick="setF('soon')"><small>بيخلص خلال ٣ أيام</small><b id="sSoon" style="color:var(--orange)">0</b></div>
     <div class="stat" onclick="setF('exp')"><small>منتهي</small><b id="sExp" style="color:var(--red)">0</b></div>
-    <div class="stat" onclick="openProfit()"><small id="sProfitLbl">ربح هالشهر KD ▾</small><b id="sProfit" class="ltr" style="color:var(--gold)">0</b></div>
+    <div class="stat" onclick="goTab('pnl')"><small id="sProfitLbl">صافي هالشهر KD</small><b id="sProfit" class="ltr" style="color:var(--gold)">0</b></div>
   </div>
 
   <div class="tools">
@@ -177,7 +195,38 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 5px}
   <div id="list" class="list"></div>
   <button id="moreBtn" class="btn more hidden" onclick="page++;render()">عرض المزيد</button>
   <div id="empty" class="empty hidden">ما في نتائج</div>
+ </div>
+
+ <!-- Credits tab -->
+ <div id="tCred" class="hidden">
+  <div class="period"><h2 style="margin:0">🪙 رصيد الكريديت</h2><button class="btn gold sm" onclick="openCredit()">+ شراء كريديت</button></div>
+  <div id="credCards"></div>
+  <h2>سجل الشراء</h2>
+  <div id="credList" class="list"></div>
+ </div>
+
+ <!-- Expenses tab -->
+ <div id="tExp" class="hidden">
+  <div class="period"><button class="btn sm" id="expPeriodBtn" onclick="openProfit()">هالشهر ▾</button><button class="btn gold sm" onclick="openExpense()">+ مصروف</button></div>
+  <div class="ccard"><small style="color:var(--mut)">مجموع المصاريف</small><div class="bal ltr" id="expTotal" style="color:var(--red);text-align:start">0.000</div><div id="expCats" style="margin-top:8px"></div></div>
+  <div id="expList" class="list"></div>
+  <div id="expEmpty" class="empty hidden">ما في مصاريف بهالفترة</div>
+ </div>
+
+ <!-- Profit tab -->
+ <div id="tPnl" class="hidden">
+  <div class="period"><h2 style="margin:0">💰 الربح الحقيقي</h2><button class="btn sm" id="pnlPeriodBtn" onclick="openProfit()">هالشهر ▾</button></div>
+  <div class="ccard" id="pnlBox"></div>
+  <h2>كل شهر</h2>
+  <div class="ccard" id="pnlMonths" style="padding:4px 14px"></div>
+ </div>
 </div>
+
+<div id="tabbar" class="tabbar hidden">
+  <div data-t="cust" onclick="goTab('cust')"><b>👥</b>العملاء</div>
+  <div data-t="cred" onclick="goTab('cred')"><b>🪙</b>الكريديت</div>
+  <div data-t="exp" onclick="goTab('exp')"><b>💸</b>المصاريف</div>
+  <div data-t="pnl" onclick="goTab('pnl')"><b>💰</b>الأرباح</div>
 
 <!-- Profile -->
 <div id="mProf" class="modal hidden" onclick="if(event.target===this)closeM('mProf')">
@@ -197,9 +246,9 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 5px}
       <div><label>الدولة</label><button type="button" class="btn pick" style="width:100%;justify-content:flex-start" id="f_country_btn" onclick="openCountry()">اختر الدولة</button><input id="f_country" type="hidden"></div>
     </div>
     <div class="g3">
-      <div><label>الباقة</label><select id="f_plan"><option value="8K">ذهبي 8K</option><option value="4K">فضي 4K</option></select></div>
-      <div><label>المدة (شهر)</label><select id="f_months" onchange="autoEnd()"><option>1</option><option>3</option><option>6</option><option selected>12</option></select></div>
-      <div><label>الأجهزة</label><select id="f_devices"><option>1</option><option>2</option><option>3</option></select></div>
+      <div><label>الباقة</label><select id="f_plan" onchange="planRule();autoCost()"><option value="8K">ذهبي 8K</option><option value="4K">فضي 4K</option></select></div>
+      <div><label>المدة (شهر)</label><select id="f_months" onchange="planRule();autoEnd();autoCost()"><option>1</option><option>3</option><option>6</option><option selected>12</option></select></div>
+      <div><label>الأجهزة</label><select id="f_devices" onchange="autoCost()"><option>1</option><option>2</option><option>3</option></select></div>
     </div>
     <div class="g3">
       <div><label>تاريخ الدفع</label><div class="dw"><div class="dshow" id="d_pay_date">-</div><input id="f_pay_date" type="date" onchange="syncDates()" onclick="try{this.showPicker()}catch(e){}"></div></div>
@@ -207,7 +256,7 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 5px}
       <div><label>الانتهاء</label><div class="dw"><div class="dshow" id="d_end_date">-</div><input id="f_end_date" type="date" onchange="syncDates()" onclick="try{this.showPicker()}catch(e){}"></div></div>
     </div>
     <div class="g2">
-      <div><label>أشهر مجانية 🎁</label><select id="f_free_months" onchange="autoEnd()"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>12</option></select></div>
+      <div><label>أشهر مجانية 🎁</label><select id="f_free_months" onchange="autoEnd();autoCost()"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>12</option></select></div>
       <div><label>تكلفة المجاني KD</label><input id="f_free_cost" type="number" step="0.001" inputmode="decimal" class="ltr" placeholder="0.000" oninput="showProfit()"></div>
     </div>
     <label>طريقة الدفع</label>
@@ -217,6 +266,7 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 5px}
       <div><label>التكلفة KD</label><input id="f_cost_kd" type="number" step="0.001" inputmode="decimal" class="ltr" oninput="showProfit()"></div>
       <div><label>الربح KD</label><input id="f_profit" disabled class="ltr"></div>
     </div>
+    <div class="hint" id="credHint"></div>
     <label>ملاحظات</label>
     <textarea id="f_notes" rows="2"></textarea>
     <div style="display:flex;gap:8px;margin-top:16px">
@@ -247,11 +297,51 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 5px}
   </div>
 </div>
 
+<!-- Credit purchase form -->
+<div id="mCredit" class="modal hidden" onclick="if(event.target===this)closeM('mCredit')">
+  <div class="sheet">
+    <div class="shead"><h1 id="cTitle">شراء كريديت</h1><button class="btn sm" onclick="closeM('mCredit')">✕</button></div>
+    <div class="g2">
+      <div><label>النوع</label><select id="c_plan"><option value="8K">ذهبي 8K</option><option value="4K">فضي 4K</option></select></div>
+      <div><label>التاريخ</label><div class="dw"><div class="dshow" id="d_c_date">-</div><input id="c_date" type="date" onchange="$('d_c_date').textContent=fmt(this.value)||'-'" onclick="try{this.showPicker()}catch(e){}"></div></div>
+    </div>
+    <div class="g2">
+      <div><label>عدد الكريديت</label><input id="c_credits" type="number" inputmode="numeric" class="ltr" oninput="cPer()"></div>
+      <div><label>السعر الكلي KD</label><input id="c_price" type="number" step="0.001" inputmode="decimal" class="ltr" oninput="cPer()"></div>
+    </div>
+    <div class="hint" id="cPerHint"></div>
+    <label>ملاحظات</label><input id="c_notes">
+    <div style="display:flex;gap:8px;margin-top:16px">
+      <button id="cDel" class="btn red hidden" onclick="delCredit()">حذف</button>
+      <button class="btn gold" style="flex:1" id="cSave" onclick="saveCredit()">حفظ</button>
+    </div>
+    <div id="cErr" class="err"></div>
+  </div>
+</div>
+
+<!-- Expense form -->
+<div id="mExpense" class="modal hidden" onclick="if(event.target===this)closeM('mExpense')">
+  <div class="sheet">
+    <div class="shead"><h1 id="xTitle">مصروف جديد</h1><button class="btn sm" onclick="closeM('mExpense')">✕</button></div>
+    <div class="g2">
+      <div><label>النوع</label><select id="x_category"></select></div>
+      <div><label>التاريخ</label><div class="dw"><div class="dshow" id="d_x_date">-</div><input id="x_date" type="date" onchange="$('d_x_date').textContent=fmt(this.value)||'-'" onclick="try{this.showPicker()}catch(e){}"></div></div>
+    </div>
+    <label>المبلغ KD</label><input id="x_amount" type="number" step="0.001" inputmode="decimal" class="ltr">
+    <label>ملاحظات</label><input id="x_notes" placeholder="مثلاً: إعلان انستغرام أسبوع">
+    <div style="display:flex;gap:8px;margin-top:16px">
+      <button id="xDel" class="btn red hidden" onclick="delExpense()">حذف</button>
+      <button class="btn gold" style="flex:1" id="xSave" onclick="saveExpense()">حفظ</button>
+    </div>
+    <div id="xErr" class="err"></div>
+  </div>
+</div>
+
 <!-- Profit by month -->
 <div id="mProfit" class="modal hidden" onclick="if(event.target===this)closeM('mProfit')">
   <div class="sheet">
-    <div class="shead"><h1>💰 الأرباح</h1><button class="btn sm" onclick="closeM('mProfit')">✕</button></div>
-    <h2>اختار الشهر أو كل الأرباح</h2>
+    <div class="shead"><h1>📅 الفترة</h1><button class="btn sm" onclick="closeM('mProfit')">✕</button></div>
+    <h2>اختار الشهر أو الكل</h2>
     <div id="profList"></div>
   </div>
 </div>
@@ -269,7 +359,9 @@ let rows = [], filter = 'latest', page = 1, editId = null, enrollFactor = null, 
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function show(v){ ['vLogin','vEnroll','vCode','vMain'].forEach(x => $(x).classList.toggle('hidden', x !== v)); }
+function show(v){ ['vLogin','vEnroll','vCode','vMain'].forEach(x => $(x).classList.toggle('hidden', x !== v)); $('tabbar').classList.toggle('hidden', v!=='vMain'); document.body.classList.toggle('app', v==='vMain'); }
+let tab = 'cust';
+function goTab(t){ tab=t; ['cust','cred','exp','pnl'].forEach(x => $('t'+x[0].toUpperCase()+x.slice(1)).classList.toggle('hidden', x!==t)); document.querySelectorAll('#tabbar div').forEach(d => d.classList.toggle('on', d.dataset.t===t)); scrollTo(0,0); renderAll(); }
 function openM(id){ $(id).classList.remove('hidden'); }
 function closeM(id){ $(id).classList.add('hidden'); }
 function toast(t){ const e=$('toast'); e.textContent=t; e.classList.remove('hidden'); clearTimeout(toast.t); toast.t=setTimeout(()=>e.classList.add('hidden'),2000); }
@@ -354,7 +446,7 @@ async function doCode(){
   if(error){ $('cErr').textContent='الكود غلط، جرّب الرقم الجديد'; return; }
   route();
 }
-async function doLogout(){ await sb.auth.signOut(); rows=[]; $('list').innerHTML=''; ['mProf','mForm','mCountry','mExport','mProfit'].forEach(closeM); show('vLogin'); }
+async function doLogout(){ await sb.auth.signOut(); rows=[]; $('list').innerHTML=''; ['mProf','mForm','mCountry','mExport','mProfit','mCredit','mExpense'].forEach(closeM); show('vLogin'); }
 ['lPass','eCode','cCode'].forEach(id => $(id).addEventListener('keydown', e => { if(e.key==='Enter') ({lPass:doLogin,eCode:doEnrollVerify,cCode:doCode})[id](); }));
 
 let lastUse = Date.now();
@@ -362,11 +454,19 @@ let lastUse = Date.now();
 setInterval(async () => { if(!$('vMain').classList.contains('hidden') && Date.now()-lastUse > IDLE_MIN*60000){ await doLogout(); toast('تم الخروج تلقائياً'); } }, 30000);
 
 // ---------- data ----------
+let credits = [], expenses = [];
 async function load(){
-  const { data, error } = await sb.from('subscriptions').select('*').order('end_date', { ascending:false });
-  if(error){ toast('خطأ بالتحميل'); console.error(error); route(); return; }
-  rows = data || []; render();
+  const [a, b, c] = await Promise.all([
+    sb.from('subscriptions').select('*').order('end_date', { ascending:false }),
+    sb.from('credit_purchases').select('*').order('buy_date', { ascending:false }),
+    sb.from('expenses').select('*').order('exp_date', { ascending:false })
+  ]);
+  if(a.error){ toast('خطأ بالتحميل'); console.error(a.error); route(); return; }
+  rows = a.data || []; credits = b.error ? [] : (b.data || []); expenses = c.error ? [] : (c.data || []);
+  if(b.error || c.error) console.warn('credits/expenses not ready', b.error, c.error);
+  goTab(tab);
 }
+function renderAll(){ render(); if(tab==='cred') renderCred(); if(tab==='exp') renderExp2(); if(tab==='pnl') renderPnl(); }
 const key = r => (r.customer||'').trim().toLowerCase();
 function latestRows(){
   const m = new Map();
@@ -395,8 +495,8 @@ function render(){
   $('sExp').textContent = latest.length - act.length;
   const pm = profitMonth || today().slice(0,7);
   const pr = pm==='all' ? rows : rows.filter(r => (r.pay_date||'').slice(0,7)===pm);
-  $('sProfit').textContent = kd(pr.reduce((a,r) => a+Number(r.profit_kd||0), 0));
-  $('sProfitLbl').textContent = (pm==='all' ? 'الربح الكلي' : (pm===today().slice(0,7) ? 'ربح هالشهر' : monName(pm))) + ' KD ▾';
+  $('sProfit').textContent = kd(pnl(pm).net);
+  $('sProfitLbl').textContent = 'صافي ' + periodName(pm) + ' KD';
 
   let l = listFor(filter);
   const q = $('q').value.trim().toLowerCase();
@@ -511,6 +611,7 @@ function openForm(id, preset){
   FIELDS.forEach(k => $('f_'+k).value = r[k] ?? '');
   setCountry(r.country || '');
   if(!$('f_free_months').value) $('f_free_months').value = '0';
+  planRule(); if(!id) autoCost(); else credHint();
   if(!r.end_date) autoEnd();
   syncDates();
   $('fTitle').textContent = id ? 'تعديل' : (preset ? 'تجديد' : 'اشتراك جديد');
@@ -538,6 +639,8 @@ async function saveRow(){
   v.free_cost = v.free_cost==='' ? 0 : Number(v.free_cost);
   ['password','whatsapp','notes','payment'].forEach(k => { if(v[k]==='') v[k]=null; });
   if(!v.pay_date) v.pay_date = today();
+  const need = credNeed(v.months, v.free_months, v.devices);
+  if(editId){ const o = byId(editId); v.credits_used = (o && o.credits_used > 0) ? need : 0; } else v.credits_used = need;
   $('fSave').disabled = true;
   const res = editId ? await sb.from('subscriptions').update(v).eq('id', editId) : await sb.from('subscriptions').insert(v);
   $('fSave').disabled = false;
@@ -553,33 +656,216 @@ async function delRow(){
   closeM('mForm'); closeM('mProf'); toast('تم الحذف'); load();
 }
 
+// ---------- credits ----------
+const LOW_CREDITS = 20;
+const PLAN_NAME = p => p==='4K' ? 'فضي 4K' : 'ذهبي 8K';
+function credNeed(m, f, d){ return (Number(m||0) + Number(f||0)) * Number(d||1); }
+// FIFO: the oldest credits are used first, each batch keeps its own price
+function lotsLeft(plan, excludeId){
+  const lots = credits.filter(c => c.plan===plan)
+    .sort((a,b) => (a.buy_date||'').localeCompare(b.buy_date||'') || (a.created_at||'').localeCompare(b.created_at||''))
+    .map(c => ({ left:Number(c.credits||0), per: c.credits ? Number(c.price_kd||0)/Number(c.credits) : 0 }));
+  let used = rows.filter(r => r.plan===plan && r.id!==excludeId).reduce((a,r) => a+Number(r.credits_used||0), 0);
+  for(const l of lots){ const t = Math.min(l.left, used); l.left -= t; used -= t; }
+  return { lots, over: used };   // over = credits used beyond everything bought
+}
+function fifoCost(plan, n, skip, excludeId){
+  const { lots } = lotsLeft(plan, excludeId); let cost = 0, last = 0; skip = skip||0;
+  for(const l of lots){ if(!l.left) continue; last = l.per;
+    const s = Math.min(l.left, skip); skip -= s; const avail = l.left - s;
+    const t = Math.min(avail, n); cost += t*l.per; n -= t; if(!n) break; }
+  if(n > 0) cost += n * last;    // not enough credits: price the rest like the newest batch
+  return cost;
+}
+function credStats(plan){
+  const p = credits.filter(c => c.plan===plan);
+  const bought = p.reduce((a,c) => a+Number(c.credits||0), 0);
+  const used = rows.filter(r => r.plan===plan).reduce((a,r) => a+Number(r.credits_used||0), 0);
+  const { lots } = lotsLeft(plan), open = lots.filter(l => l.left > 0);
+  const value = open.reduce((a,l) => a+l.left*l.per, 0), bal = bought-used;
+  return { bought, used, bal, value, avg: open.length ? open[0].per : (lots.length ? lots[lots.length-1].per : 0), open };
+}
+function planRule(){
+  const ok = $('f_plan').value==='4K' && $('f_months').value==='12';
+  $('f_devices').disabled = !ok; if(!ok) $('f_devices').value = '1';
+}
+function autoCost(){
+  const plan = $('f_plan').value, d = Number($('f_devices').value||1);
+  if(credits.some(c => c.plan===plan)){
+    const paid = Number($('f_months').value) * d, f = Number($('f_free_months').value||0) * d;
+    $('f_cost_kd').value = fifoCost(plan, paid, 0, editId).toFixed(3);
+    $('f_free_cost').value = f ? fifoCost(plan, f, paid, editId).toFixed(3) : '';
+  }
+  showProfit(); credHint();
+}
+function credHint(){
+  const plan = $('f_plan').value, st = credStats(plan);
+  const need = credNeed($('f_months').value, $('f_free_months').value, $('f_devices').value);
+  const o = editId ? byId(editId) : null, already = o ? Number(o.credits_used||0) : 0;
+  const after = st.bal + (o && o.plan===plan ? already : 0) - (o && already===0 ? 0 : need);
+  $('credHint').innerHTML = !credits.length ? '' :
+    `🪙 هالاشتراك = <b>${need}</b> كريديت ${PLAN_NAME(plan)} · تكلفتهم <span class="ltr">${fifoCost(plan, need, 0, editId).toFixed(3)}</span> · الرصيد بعده: <b style="color:${after<0?'var(--red)':after<LOW_CREDITS?'var(--orange)':'var(--green)'}">${after}</b>` + (o && already===0 ? ' <span style="color:var(--mut)">(اشتراك قديم، ما بينخصم)</span>' : '');
+}
+function renderCred(){
+  $('credCards').innerHTML = ['8K','4K'].map(pl => { const s = credStats(pl), pct = s.bought ? Math.max(0, Math.min(100, s.bal/s.bought*100)) : 0;
+    return `<div class="ccard ${pl==='8K'?'g':'s'}">
+      <div class="row" style="display:flex;justify-content:space-between;align-items:center"><b>${PLAN_NAME(pl)}</b><span style="color:var(--mut);font-size:12px">الكريديت الحالي بـ <span class="ltr">${s.avg.toFixed(3)}</span> KD</span></div>
+      <div class="bal ltr" style="text-align:start;color:${s.bal<LOW_CREDITS?'var(--orange)':pl==='8K'?'var(--gold)':'var(--silver)'};margin-top:6px">${s.bal}</div>
+      <div class="bar"><i style="width:${pct}%;background:${pl==='8K'?'var(--gold)':'var(--silver)'}"></i></div>
+      <div style="color:var(--mut);font-size:12px;margin-top:6px">مشترى ${s.bought} · مستعمل ${s.used} · قيمة الباقي <span class="ltr">${kd(s.value)}</span> KD</div>
+      ${s.open.length > 1 ? `<div style="font-size:12px;margin-top:6px">الدفعات الباقية بالترتيب: ${s.open.map(l => `<span class="ltr">${l.left} × ${l.per.toFixed(3)}</span>`).join(' ثم ')}</div>` : ''}
+      ${s.bal<LOW_CREDITS ? `<div class="warn">🔔 الرصيد قرّب يخلص، وقت تشتري كريديت</div>` : ''}
+    </div>`; }).join('');
+  $('credList').innerHTML = credits.length ? credits.map(c => `<div class="it" onclick="openCredit('${c.id}')">
+      <div class="av" style="background:${c.plan==='8K'?'rgba(212,175,55,.15)':'rgba(192,196,204,.15)'};color:${c.plan==='8K'?'var(--gold)':'var(--silver)'}">🪙</div>
+      <div class="mid"><div class="nm">${c.credits} كريديت ${planTag(c.plan)}${c.is_opening?' <span class="tag" style="color:var(--mut);border-color:var(--mut)">رصيد بداية</span>':''}</div>
+      <div class="sub"><span class="ltr">${fmt(c.buy_date)}</span> · الكريديت <span class="ltr">${(c.price_kd/c.credits).toFixed(3)}</span>${c.notes?' · '+esc(c.notes):''}</div></div>
+      <b class="ltr">${kd(c.price_kd)}</b></div>`).join('') : '<div class="empty">لسا ما في كريديت. شغّل ملف SQL الخطوة 6.</div>';
+}
+let editCredit = null;
+function openCredit(id){
+  editCredit = id || null; $('cErr').textContent='';
+  const c = id ? credits.find(x => x.id===id) : { plan:'8K', buy_date:today(), credits:120 };
+  $('c_plan').value = c.plan; $('c_date').value = c.buy_date; $('d_c_date').textContent = fmt(c.buy_date);
+  $('c_credits').value = c.credits ?? ''; $('c_price').value = c.price_kd ?? ''; $('c_notes').value = c.notes || '';
+  $('cTitle').textContent = id ? 'تعديل الكريديت' : 'شراء كريديت'; $('cDel').classList.toggle('hidden', !id);
+  cPer(); openM('mCredit');
+}
+function cPer(){ const n=Number($('c_credits').value||0), p=Number($('c_price').value||0); $('cPerHint').textContent = n&&p ? `سعر الكريديت الواحد: ${(p/n).toFixed(3)} KD` : ''; }
+async function saveCredit(){
+  const v = { plan:$('c_plan').value, buy_date:$('c_date').value || today(), credits:Number($('c_credits').value||0), price_kd:Number($('c_price').value||0), notes:$('c_notes').value.trim() || null };
+  if(v.credits<=0){ $('cErr').textContent='اكتب عدد الكريديت'; return; }
+  $('cSave').disabled = true;
+  const res = editCredit ? await sb.from('credit_purchases').update(v).eq('id', editCredit) : await sb.from('credit_purchases').insert(v);
+  $('cSave').disabled = false;
+  if(res.error){ $('cErr').textContent='ما انحفظ: '+res.error.message; return; }
+  closeM('mCredit'); toast('تم الحفظ ✓'); load();
+}
+async function delCredit(){
+  if(!editCredit || !confirm('أكيد بدك تحذف هالشراء؟')) return;
+  const { error } = await sb.from('credit_purchases').delete().eq('id', editCredit);
+  if(error){ $('cErr').textContent='ما انحذف: '+error.message; return; }
+  closeM('mCredit'); toast('تم الحذف'); load();
+}
+
+// ---------- expenses ----------
+const EXP_CATS = [['إعلانات','📣'],['دومين جديد','🌐'],['تجديد دومين','🔁'],['كريديت تطبيق','📱'],['شراء تطبيق','🛒'],['تجديد تطبيق','♻️'],['توثيق انستغرام','✅'],['اشتراك Claude','🤖'],['اشتراك ChatGPT','💬'],['غيره','📦']];
+const catIcon = c => (EXP_CATS.find(x => x[0]===c) || ['','📦'])[1];
+const inPeriod = (d, pm) => pm==='all' || (d||'').slice(0,7)===pm;
+function renderExp2(){
+  const pm = profitMonth || today().slice(0,7);
+  $('expPeriodBtn').textContent = periodName(pm) + ' ▾';
+  const l = expenses.filter(x => inPeriod(x.exp_date, pm));
+  const tot = l.reduce((a,x) => a+Number(x.amount_kd||0), 0);
+  $('expTotal').textContent = kd(tot);
+  const by = {}; l.forEach(x => by[x.category] = (by[x.category]||0) + Number(x.amount_kd||0));
+  $('expCats').innerHTML = Object.entries(by).sort((a,b) => b[1]-a[1]).map(([c,v]) => `<div style="margin-top:8px;font-size:13px"><div style="display:flex;justify-content:space-between"><span>${catIcon(c)} ${esc(c)}</span><span class="ltr">${kd(v)}</span></div><div class="bar"><i style="width:${tot?v/tot*100:0}%;background:var(--red)"></i></div></div>`).join('');
+  $('expEmpty').classList.toggle('hidden', l.length>0); $('expList').classList.toggle('hidden', !l.length);
+  $('expList').innerHTML = l.map(x => `<div class="it" onclick="openExpense('${x.id}')">
+      <div class="av" style="background:var(--card2)">${catIcon(x.category)}</div>
+      <div class="mid"><div class="nm">${esc(x.category)}</div><div class="sub"><span class="ltr">${fmt(x.exp_date)}</span>${x.notes?' · '+esc(x.notes):''}</div></div>
+      <b class="ltr" style="color:var(--red)">${kd(x.amount_kd)}</b></div>`).join('');
+}
+let editExp = null;
+function openExpense(id){
+  editExp = id || null; $('xErr').textContent='';
+  $('x_category').innerHTML = EXP_CATS.map(([c,i]) => `<option value="${c}">${i} ${c}</option>`).join('');
+  const x = id ? expenses.find(e => e.id===id) : { exp_date:today(), category:'إعلانات' };
+  $('x_category').value = x.category; $('x_date').value = x.exp_date; $('d_x_date').textContent = fmt(x.exp_date);
+  $('x_amount').value = x.amount_kd ?? ''; $('x_notes').value = x.notes || '';
+  $('xTitle').textContent = id ? 'تعديل المصروف' : 'مصروف جديد'; $('xDel').classList.toggle('hidden', !id);
+  openM('mExpense');
+}
+async function saveExpense(){
+  const v = { category:$('x_category').value, exp_date:$('x_date').value || today(), amount_kd:Number($('x_amount').value||0), notes:$('x_notes').value.trim() || null };
+  if(!v.amount_kd){ $('xErr').textContent='اكتب المبلغ'; return; }
+  $('xSave').disabled = true;
+  const res = editExp ? await sb.from('expenses').update(v).eq('id', editExp) : await sb.from('expenses').insert(v);
+  $('xSave').disabled = false;
+  if(res.error){ $('xErr').textContent='ما انحفظ: '+res.error.message; return; }
+  closeM('mExpense'); toast('تم الحفظ ✓'); load();
+}
+async function delExpense(){
+  if(!editExp || !confirm('أكيد بدك تحذف هالمصروف؟')) return;
+  const { error } = await sb.from('expenses').delete().eq('id', editExp);
+  if(error){ $('xErr').textContent='ما انحذف: '+error.message; return; }
+  closeM('mExpense'); toast('تم الحذف'); load();
+}
+
+// ---------- real profit ----------
+function periodName(pm){ return pm==='all' ? 'الكل' : (pm===today().slice(0,7) ? 'هالشهر' : monName(pm)); }
+function pnl(pm){
+  const subs = rows.filter(r => inPeriod(r.pay_date, pm)), ex = expenses.filter(x => inPeriod(x.exp_date, pm)), cr = credits.filter(c => !c.is_opening && inPeriod(c.buy_date, pm));
+  const sales = subs.reduce((a,r) => a+Number(r.sell_kd||0), 0);
+  const cost = subs.reduce((a,r) => a+Number(r.cost_kd||0)+Number(r.free_cost||0), 0);
+  const exp = ex.reduce((a,x) => a+Number(x.amount_kd||0), 0);
+  return { n:subs.length, sales, cost, gross:sales-cost, exp, net:sales-cost-exp, buys:cr.reduce((a,c) => a+Number(c.price_kd||0), 0) };
+}
+function renderPnl(){
+  const pm = profitMonth || today().slice(0,7), t = pnl(pm);
+  $('pnlPeriodBtn').textContent = periodName(pm) + ' ▾';
+  const c = v => v<0 ? 'var(--red)' : 'var(--green)';
+  $('pnlBox').innerHTML = `
+    <div class="kv"><span>المبيعات (${t.n} اشتراك)</span><b class="ltr">${kd(t.sales)}</b></div>
+    <div class="kv"><span>− تكلفة الكريديت المستعمل</span><b class="ltr" style="color:var(--mut)">${kd(t.cost)}</b></div>
+    <div class="kv"><span>= ربح البيع</span><b class="ltr" style="color:var(--gold)">${kd(t.gross)}</b></div>
+    <div class="kv"><span>− المصاريف</span><b class="ltr" style="color:var(--red)">${kd(t.exp)}</b></div>
+    <div class="kv tot"><span>= الربح الصافي 💰</span><b class="ltr" style="color:${c(t.net)};font-size:22px">${kd(t.net)}</b></div>
+    ${t.buys ? `<div class="hint">ℹ️ صرفت على شراء كريديت بهالفترة <span class="ltr">${kd(t.buys)}</span> KD. ما بتنطرح هون لأنها بتنحسب لما تبيع الاشتراكات.</div>` : ''}`;
+  const months = [...new Set([today().slice(0,7), ...rows.map(r => (r.pay_date||'').slice(0,7)), ...expenses.map(x => (x.exp_date||'').slice(0,7))].filter(Boolean))].sort().reverse();
+  $('pnlMonths').innerHTML = months.map(m => { const x = pnl(m); return `<div class="kv" style="cursor:pointer" onclick="profitMonth='${m}';renderAll();scrollTo(0,0)">
+      <span>${monName(m)}<br><small style="color:var(--mut)">بيع <span class="ltr">${kd(x.sales)}</span> · مصاريف <span class="ltr">${kd(x.exp)}</span></small></span>
+      <b class="ltr" style="color:${c(x.net)}">${kd(x.net)}</b></div>`; }).join('');
+}
+
 // ---------- profit by month ----------
 let MF; try { MF = new Intl.DateTimeFormat('ar-u-ca-gregory-nu-latn', { month:'long', year:'numeric' }); } catch(e) { MF = null; }
 function monName(ym){ const [y,m] = ym.split('-').map(Number); return MF ? MF.format(new Date(y, m-1, 1)) : ym; }
 function openProfit(){
   const cur = today().slice(0,7), sel = profitMonth || cur;
-  const months = [...new Set([cur, ...rows.map(r => (r.pay_date||'').slice(0,7)).filter(Boolean)])].sort().reverse();
-  const sum = l => ({ n:l.length, sell:l.reduce((a,r)=>a+Number(r.sell_kd||0),0), cost:l.reduce((a,r)=>a+Number(r.cost_kd||0)+Number(r.free_cost||0),0), prof:l.reduce((a,r)=>a+Number(r.profit_kd||0),0) });
-  const line = (key, title, l) => { const t = sum(l); return `<div class="opt ${sel===key?'on':''}" onclick="profitMonth='${key}';closeM('mProfit');render()">
-      <span>${title}<br><small style="color:var(--mut)">${t.n} دفعة · بيع <span class="ltr">${kd(t.sell)}</span> · تكلفة <span class="ltr">${kd(t.cost)}</span></small></span>
-      <b class="ltr" style="color:var(--gold)">${kd(t.prof)}</b></div>`; };
-  $('profList').innerHTML = line('all', '📊 كل الأرباح', rows) + months.map(m => line(m, monName(m), rows.filter(r => (r.pay_date||'').slice(0,7)===m))).join('');
+  const months = [...new Set([cur, ...rows.map(r => (r.pay_date||'').slice(0,7)), ...expenses.map(x => (x.exp_date||'').slice(0,7))].filter(Boolean))].sort().reverse();
+  const line = (key, title) => { const t = pnl(key); return `<div class="opt ${sel===key?'on':''}" onclick="profitMonth='${key}';closeM('mProfit');renderAll()">
+      <span>${title}<br><small style="color:var(--mut)">بيع <span class="ltr">${kd(t.sales)}</span> · مصاريف <span class="ltr">${kd(t.exp)}</span> · صافي</small></span>
+      <b class="ltr" style="color:${t.net<0?'var(--red)':'var(--gold)'}">${kd(t.net)}</b></div>`; };
+  $('profList').innerHTML = line('all', '📊 الكل') + months.map(m => line(m, monName(m))).join('');
   openM('mProfit');
 }
 
 // ---------- Excel export ----------
-const EXP = [['active','العملاء الفعّالين'],['soon','اللي قرّب ينتهي (٣ أيام)'],['exp','العملاء المنتهين'],['latest','كل العملاء (آخر اشتراك)'],['history','كل السجل (كل الدفعات)']];
+const EXP = [['active','العملاء الفعّالين'],['soon','اللي قرّب ينتهي (٣ أيام)'],['exp','العملاء المنتهين'],['latest','كل العملاء (آخر اشتراك)'],['history','كل السجل (كل الدفعات)'],['x_expenses','💸 المصاريف (كلها)'],['x_pnl','💰 الربح الصافي لكل شهر'],['x_credits','🪙 مشتريات الكريديت']];
+const expCount = k => k==='x_expenses' ? expenses.length : k==='x_credits' ? credits.length : k==='x_pnl' ? 'Excel' : listFor(k).length;
 function openExport(){ renderExp(); openM('mExport'); }
 function renderExp(){
-  $('expOpts').innerHTML = EXP.map(([k,t]) => `<div class="opt ${expSel===k?'on':''}" onclick="expSel='${k}';renderExp()"><span>${t}</span><b>${listFor(k).length}</b></div>`).join('');
+  $('expOpts').innerHTML = EXP.map(([k,t]) => `<div class="opt ${expSel===k?'on':''}" onclick="expSel='${k}';renderExp()"><span>${t}</span><b>${expCount(k)}</b></div>`).join('');
+}
+function sheetOut(name, head, body){
+  const ws = XLSX.utils.aoa_to_sheet([head, ...body], { cellDates:true, dateNF:'dd/mm/yyyy' });
+  ws['!cols'] = head.map(h => ({ wch: Math.max(12, h.length+3) }));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Report');
+  XLSX.writeFile(wb, `Nanzbee-${name}-${today()}.xlsx`); closeM('mExport'); toast('تم تنزيل التقرير ✓');
 }
 function doExport(){
   if(typeof XLSX === 'undefined'){ toast('مكتبة Excel ما تحمّلت، جرّب تحديث'); return; }
+  const D = s => s ? parse(s) : '';
+  if(expSel==='x_expenses'){
+    const l = expenses.slice().sort((a,b) => a.exp_date.localeCompare(b.exp_date));
+    const tot = l.reduce((a,x) => a+Number(x.amount_kd||0), 0);
+    return sheetOut('Expenses', ['Date','Category','Amount KD','Notes'], [...l.map(x => [D(x.exp_date), x.category, Number(x.amount_kd||0), x.notes||'']), [], ['TOTAL','',Math.round(tot*1000)/1000,'']]);
+  }
+  if(expSel==='x_credits'){
+    return sheetOut('Credits', ['Date','Type','Credits','Price KD','Per Credit KD','Opening','Notes'], credits.slice().sort((a,b) => a.buy_date.localeCompare(b.buy_date)).map(c => [D(c.buy_date), c.plan==='4K'?'Silver 4K':'Gold 8K', c.credits, Number(c.price_kd||0), Math.round(c.price_kd/c.credits*1000)/1000, c.is_opening?'Yes':'', c.notes||'']));
+  }
+  if(expSel==='x_pnl'){
+    const months = [...new Set([...rows.map(r => (r.pay_date||'').slice(0,7)), ...expenses.map(x => (x.exp_date||'').slice(0,7))].filter(Boolean))].sort();
+    const r3 = v => Math.round(v*1000)/1000;
+    const body = months.map(m => { const t = pnl(m); return [m, t.n, r3(t.sales), r3(t.cost), r3(t.gross), r3(t.exp), r3(t.net), r3(t.buys)]; });
+    const a = pnl('all'); body.push([], ['TOTAL', a.n, r3(a.sales), r3(a.cost), r3(a.gross), r3(a.exp), r3(a.net), r3(a.buys)]);
+    return sheetOut('Profit', ['Month','Subscriptions','Sales KD','Credit Cost KD','Gross Profit KD','Expenses KD','Net Profit KD','Credit Purchases KD (info)'], body);
+  }
   const l = listFor(expSel).sort((a,b) => a.end_date.localeCompare(b.end_date));
   if(!l.length){ toast('ما في بيانات بهالتقرير'); return; }
   const pw = $('expPw').checked;
   const head = ['Date','Customer'].concat(pw?['Password']:[], ['WhatsApp','Country','Subscription','Months','Free Months','Devices','Start Date','End Date','Days Left','Payment','Sell KD','Cost KD','Free Cost KD','Profit KD','Notes','Status']);
-  const D = s => s ? parse(s) : '';
   const data = [head].concat(l.map(r => {
     const d = daysLeft(r.end_date);
     return [D(r.pay_date), r.customer].concat(pw?[r.password||'']:[], [r.whatsapp||'', r.country||'', r.plan==='4K'?'Silver 4K':'Gold 8K', r.months||'', r.free_months||0, r.devices||1,
