@@ -772,7 +772,7 @@ function renderCred(){
       <div class="bar"><i style="width:${pct}%;background:${planColor(pl)}"></i></div>
       <div style="color:var(--mut);font-size:12px;margin-top:6px">مشترى ${s.bought} · مستعمل ${s.used} · قيمة الباقي <span class="ltr">${kd(s.value)}</span> KD</div>
       ${s.open.length > 1 ? `<div style="font-size:12px;margin-top:6px">الدفعات الباقية بالترتيب: ${s.open.map(l => `<span class="ltr">${l.left} × ${l.per.toFixed(3)}</span>`).join(' ثم ')}</div>` : ''}
-      ${s.bought && s.bal<LOW_CREDITS ? `<div class="warn">🔔 الرصيد قرّب يخلص، وقت تشتري كريديت</div>` : ''}${!s.bought ? `<div class="warn" style="color:var(--mut)">لسا ما في كريديت لهالنوع</div>` : ''}
+      ${s.bought && s.bal<LOW_CREDITS ? `<div class="warn">🔔 الرصيد قرّب يخلص، وقت تشتري كريديت</div>` : ''}${!s.bought ? `<div class="warn" style="color:var(--mut);display:flex;justify-content:space-between;align-items:center">لسا ما في كريديت لهالنوع ${!s.used && pl!=='8K' && pl!=='4K' ? `<button class="btn sm red" onclick="delPlan('${esc(pl)}')">🗑 حذف النوع</button>` : ''}</div>` : ''}
     </div>`; }).join('');
   $('credList').innerHTML = credits.length ? credits.map(c => `<div class="it" onclick="openCredit('${c.id}')">
       <div class="av" style="background:var(--card2);color:${planColor(c.plan)}">${c.kind==='adjust'?'⚖️':'🪙'}</div>
@@ -824,6 +824,14 @@ async function savePlan(){
   const { error } = await sb.from('plans').insert({ code:name, name, multi_device: !isApp && $('p_multi').checked, is_app:isApp, sort: isApp ? 60 : 100 });
   if(error){ $('pErr').textContent='ما انحفظ: '+error.message; return; }
   closeM('mPlan'); toast('تمت إضافة النوع ✓'); load();
+}
+async function delPlan(code){
+  const used = rows.some(r => r.plan===code || r.app_plan===code) || credits.some(c => c.plan===code);
+  if(used){ toast('ما بينحذف: في اشتراكات أو كريديت عليه'); return; }
+  if(!confirm(`حذف النوع "${PLAN_NAME(code)}"؟`)) return;
+  const { error } = await sb.from('plans').delete().eq('code', code);
+  if(error){ toast('ما انحذف: '+error.message); return; }
+  toast('تم الحذف'); load();
 }
 async function recalcCosts(){
   if(!confirm('رح تنحسب تكلفة كل الاشتراكات من جديد حسب الكريديت (الأقدم أول). التكاليف اللي كتبتها بإيدك رح تتغير. أكمل؟')) return;
@@ -944,10 +952,12 @@ let MF; try { MF = new Intl.DateTimeFormat('ar-u-ca-gregory-nu-latn', { month:'l
 function monName(ym){ const [y,m] = ym.split('-').map(Number); return MF ? MF.format(new Date(y, m-1, 1)) : ym; }
 function openProfit(){
   const cur = today().slice(0,7), sel = profitMonth || cur;
-  const months = [...new Set([cur, ...rows.map(r => (r.pay_date||'').slice(0,7)), ...expenses.map(x => (x.exp_date||'').slice(0,7))].filter(Boolean))].sort().reverse();
-  const line = (key, title) => { const t = pnl(key); return `<div class="opt ${sel===key?'on':''}" onclick="profitMonth='${key}';closeM('mProfit');renderAll()">
-      <span>${title}<br><small style="color:var(--mut)">بيع <span class="ltr">${kd(t.sales)}</span> · مصاريف <span class="ltr">${kd(t.exp)}</span> · صافي</small></span>
-      <b class="ltr" style="color:${t.net<0?'var(--red)':'var(--gold)'}">${kd(t.net)}</b></div>`; };
+  const months = [...new Set([cur, ...(tab==='exp' ? [] : rows.map(r => (r.pay_date||'').slice(0,7))), ...expenses.map(x => (x.exp_date||'').slice(0,7))].filter(Boolean))].sort().reverse();
+  const isExp = tab==='exp';
+  const line = (key, title) => { const t = pnl(key), ex = expenses.filter(x => inPeriod(x.exp_date, key));
+    const sub = isExp ? `${ex.length} مصروف` : `بيع <span class="ltr">${kd(t.sales)}</span> · مصاريف <span class="ltr">${kd(t.exp)}</span> · صافي`;
+    const val = isExp ? `<b class="ltr" style="color:var(--red)">${kd(t.exp)}</b>` : `<b class="ltr" style="color:${t.net<0?'var(--red)':'var(--gold)'}">${kd(t.net)}</b>`;
+    return `<div class="opt ${sel===key?'on':''}" onclick="profitMonth='${key}';closeM('mProfit');renderAll()"><span>${title}<br><small style="color:var(--mut)">${sub}</small></span>${val}</div>`; };
   $('profList').innerHTML = line('all', '📊 الكل') + months.map(m => line(m, monName(m))).join('');
   openM('mProfit');
 }
