@@ -251,20 +251,23 @@ body.app{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
     </div>
     <div class="g3">
       <div><label>الباقة</label><select id="f_plan" onchange="planRule();autoCost()"></select></div>
-      <div><label>المدة (شهر)</label><select id="f_months" onchange="planRule();autoEnd();autoCost()"><option>1</option><option>3</option><option>6</option><option selected>12</option></select></div>
+      <div><label id="lblMonths">المدة (شهر)</label><select id="f_months" onchange="planRule();autoEnd();autoCost()"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option selected>12</option></select></div>
       <div><label>الأجهزة</label><select id="f_devices" onchange="autoCost()"><option>1</option><option>2</option><option>3</option></select></div>
     </div>
     <div class="g3">
-      <div><label>تاريخ الدفع</label><div class="dw"><div class="dshow" id="d_pay_date">-</div><input id="f_pay_date" type="date" onchange="syncDates()" onclick="try{this.showPicker()}catch(e){}"></div></div>
+      <div><label>تاريخ الدفع</label><div class="dw"><div class="dshow" id="d_pay_date">-</div><input id="f_pay_date" type="date" onchange="payToStart()" onclick="try{this.showPicker()}catch(e){}"></div></div>
       <div><label>البدء</label><div class="dw"><div class="dshow" id="d_start_date">-</div><input id="f_start_date" type="date" onchange="autoEnd();syncDates()" onclick="try{this.showPicker()}catch(e){}"></div></div>
       <div><label>الانتهاء</label><div class="dw"><div class="dshow" id="d_end_date">-</div><input id="f_end_date" type="date" onchange="syncDates()" onclick="try{this.showPicker()}catch(e){}"></div></div>
     </div>
-    <div class="g2">
-      <div><label>أشهر مجانية 🎁</label><select id="f_free_months" onchange="autoEnd();autoCost()"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>12</option></select></div>
+    <div class="g2" id="freeBox">
+      <div><label>أشهر مجانية فوق المدفوع</label><select id="f_free_months" onchange="autoEnd();autoCost()"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></div>
       <div><label>تكلفة المجاني KD</label><input id="f_free_cost" type="number" step="0.001" inputmode="decimal" class="ltr" placeholder="0.000" oninput="showProfit()"></div>
     </div>
-    <div class="g3">
+    <div class="g2">
       <div><label>📱 تطبيق معه</label><select id="f_app_plan" onchange="appRule()"></select></div>
+      <div><label>مدة التطبيق</label><select id="f_app_term" onchange="appTerm()"><option value="year">سنة</option><option value="lifetime">مدى الحياة</option></select></div>
+    </div>
+    <div class="g2">
       <div><label>كريديت التطبيق</label><input id="f_app_credits" type="number" inputmode="numeric" class="ltr" oninput="appCost()"></div>
       <div><label>تكلفة التطبيق KD</label><input id="f_app_cost" type="number" step="0.001" inputmode="decimal" class="ltr" oninput="showProfit()"></div>
     </div>
@@ -572,7 +575,7 @@ function openProf(id){
     <div class="info">
       <div class="cell"><small>البدء</small><b class="ltr">${fmt(r.start_date)}</b></div>
       <div class="cell"><small>الانتهاء</small><b class="ltr" style="color:${c[1]}">${fmt(r.end_date)}</b></div>
-      <div class="cell"><small>المدة</small><b>${mText(r)} · ${r.devices||1} ${r.devices>1?'أجهزة':'جهاز'}</b>${r.app_plan?`<small style="margin-top:3px;color:var(--txt)">📱 ${esc(PLAN_NAME(r.app_plan))} · ${r.app_credits} كريديت</small>`:''}</div>
+      <div class="cell"><small>المدة</small><b>${mText(r)} · ${r.devices||1} ${r.devices>1?'أجهزة':'جهاز'}</b>${r.app_plan?`<small style="margin-top:3px;color:var(--txt)">📱 ${esc(PLAN_NAME(r.app_plan))} · ${r.app_term==='lifetime'?'مدى الحياة':'سنة'} · ${r.app_credits} كريديت</small>`:''}</div>
       <div class="cell"><small>الدولة</small><b>${r.country ? cFlag(r.country)+esc(r.country) : '-'}</b></div>
       <div class="cell"><small>واتساب</small><b class="ltr">${esc(r.whatsapp||'-')}</b></div>
       <div class="cell"><small>آخر دفعة</small><b><span class="ltr">${fmt(r.pay_date)}</span> · ${esc(r.payment||'-')}</b></div>
@@ -635,7 +638,7 @@ async function pasteInto(k){
 });
 
 // ---------- form ----------
-const FIELDS = ['customer','password','whatsapp','plan','months','free_months','devices','pay_date','start_date','end_date','payment','sell_kd','cost_kd','free_cost','app_plan','app_credits','app_cost','notes'];
+const FIELDS = ['customer','password','whatsapp','plan','months','free_months','devices','pay_date','start_date','end_date','payment','sell_kd','cost_kd','free_cost','app_plan','app_term','app_credits','app_cost','notes'];
 function openForm(id, preset){
   editId = id || null; $('fErr').textContent='';
   const r = id ? byId(id) : (preset || { plan:'8K', months:12, free_months:0, devices:1, pay_date:today(), start_date:today(), payment:'KNET', country:'الكويت' });
@@ -643,6 +646,7 @@ function openForm(id, preset){
   $('f_app_plan').innerHTML = '<option value="">— بدون —</option>' + planOptions(true);
   FIELDS.forEach(k => $('f_'+k).value = r[k] ?? '');
   $('f_gift').checked = !!r.is_gift; giftRule(true);
+  if(!r.app_term) $('f_app_term').value = 'year';
   if(!Number(r.app_credits)){ $('f_app_credits').value=''; $('f_app_cost').value=''; } appRule(true);
   setCountry(r.country || '');
   if(!$('f_free_months').value) $('f_free_months').value = '0';
@@ -655,14 +659,18 @@ function openForm(id, preset){
 }
 function autoEnd(){ const s=$('f_start_date').value, m=Number($('f_months').value)+Number($('f_free_months').value||0); if(s && m) $('f_end_date').value = addMonths(s, m); syncDates(); }
 function syncDates(){ ['pay_date','start_date','end_date'].forEach(k => $('d_'+k).textContent = fmt($('f_'+k).value) || '-'); }
-function mText(r){ return `${r.months||'?'} شهر` + (r.free_months>0 ? ` <span class="free">+ ${r.free_months} مجاني 🎁</span>` : ''); }
+function mText(r){ if(r.is_gift) return `<span class="free">🎁 هدية · ${monthsTxt(Number(r.months||0)+Number(r.free_months||0))}</span>`;
+  return monthsTxt(r.months) + (r.free_months>0 ? ` <span class="free">+ ${monthsTxt(r.free_months)} مجاني 🎁</span>` : ''); }
 function showProfit(){ $('f_profit').value = kd(Number($('f_sell_kd').value||0) - Number($('f_cost_kd').value||0) - Number($('f_free_cost').value||0) - Number($('f_app_cost').value||0)); }
 function appRule(keep){
   const a = $('f_app_plan').value;
-  $('f_app_credits').disabled = !a; $('f_app_cost').disabled = !a;
+  $('f_app_credits').disabled = !a; $('f_app_cost').disabled = !a; $('f_app_term').disabled = !a;
   if(!a){ $('f_app_credits').value=''; $('f_app_cost').value=''; showProfit(); return; }
-  if(!keep){ if(!$('f_app_credits').value) $('f_app_credits').value = '1'; appCost(); }
+  if(!keep){ if(!$('f_app_credits').value) $('f_app_credits').value = $('f_app_term').value==='lifetime' ? '2' : '1'; appCost(); }
 }
+function appTerm(){ if($('f_app_plan').value){ $('f_app_credits').value = $('f_app_term').value==='lifetime' ? '2' : '1'; appCost(); } }
+function payToStart(){ $('f_start_date').value = $('f_pay_date').value; autoEnd(); syncDates(); }
+const monthsTxt = n => { n = Number(n||0); return n===1 ? 'شهر' : n===2 ? 'شهرين' : (n>=3 && n<=10) ? `${n} أشهر` : `${n} شهر`; };
 function appCost(){
   const a = $('f_app_plan').value, n = Number($('f_app_credits').value||0);
   if(a && credits.some(c => c.plan===a)) $('f_app_cost').value = fifoCost(a, n, 0, editId).toFixed(3);
@@ -672,7 +680,7 @@ function renew(id){
   const o = byId(id), start = o.end_date >= today() ? o.end_date : today();
   closeM('mProf');
   openForm(null, { customer:o.customer, password:o.password, whatsapp:o.whatsapp, country:o.country, plan:o.plan, months:o.months||12, devices:o.devices||1,
-                   pay_date:today(), start_date:start, payment:o.payment, sell_kd:o.sell_kd, cost_kd:o.cost_kd, free_months:0, free_cost:null, app_plan:'', app_credits:null, app_cost:null, notes:'' });
+                   pay_date:today(), start_date:start, payment:o.payment, sell_kd:o.sell_kd, cost_kd:o.cost_kd, free_months:0, free_cost:null, app_plan:'', app_term:'year', app_credits:null, app_cost:null, notes:'' });
 }
 async function saveRow(){
   $('fErr').textContent='';
@@ -683,7 +691,7 @@ async function saveRow(){
   ['months','devices','free_months'].forEach(k => v[k] = Number(v[k]||0));
   ['sell_kd','cost_kd'].forEach(k => v[k] = v[k]==='' ? null : Number(v[k]));
   v.free_cost = v.free_cost==='' ? 0 : Number(v.free_cost);
-  if(!v.app_plan){ v.app_plan = null; v.app_credits = 0; v.app_cost = 0; }
+  if(!v.app_plan){ v.app_plan = null; v.app_term = null; v.app_credits = 0; v.app_cost = 0; }
   else { v.app_credits = Math.round(Number(v.app_credits||0)); v.app_cost = Number(v.app_cost||0); }
   ['password','whatsapp','notes','payment'].forEach(k => { if(v[k]==='') v[k]=null; });
   if(!v.pay_date) v.pay_date = today();
@@ -740,7 +748,15 @@ function credStats(plan){
 function giftRule(silent){
   const g = $('f_gift').checked;
   $('f_sell_kd').disabled = g; if(g){ $('f_sell_kd').value = '0'; if(!silent) $('f_payment').value = 'هدية 🎁'; }
-  if(!silent) showProfit();
+  $('lblMonths').textContent = g ? 'مدة الهدية 🎁 (شهر)' : 'المدة (شهر)';
+  $('freeBox').classList.toggle('hidden', g);
+  if(g && Number($('f_free_months').value||0)){
+    // fold any free months into the gift duration
+    const t = Math.min(12, Number($('f_months').value) + Number($('f_free_months').value)); $('f_months').value = String(t);
+    $('f_cost_kd').value = (Number($('f_cost_kd').value||0) + Number($('f_free_cost').value||0)).toFixed(3);
+    $('f_free_months').value = '0'; $('f_free_cost').value = '';
+  }
+  if(!silent){ planRule(); autoEnd(); autoCost(); }
 }
 function planRule(){
   const pl = plans.find(p => p.code===$('f_plan').value);
@@ -996,16 +1012,16 @@ function doExport(){
   const l = listFor(expSel).sort((a,b) => a.end_date.localeCompare(b.end_date));
   if(!l.length){ toast('ما في بيانات بهالتقرير'); return; }
   const pw = $('expPw').checked;
-  const head = ['Date','Customer'].concat(pw?['Password']:[], ['WhatsApp','Country','Subscription','Months','Free Months','Devices','Start Date','End Date','Days Left','Payment','Sell KD','Cost KD','Free Cost KD','App','App Credits','App Cost KD','Profit KD','Notes','Status']);
+  const head = ['Date','Customer'].concat(pw?['Password']:[], ['WhatsApp','Country','Subscription','Months','Free Months','Devices','Start Date','End Date','Days Left','Payment','Sell KD','Cost KD','Free Cost KD','App','App Term','App Credits','App Cost KD','Profit KD','Notes','Status']);
   const data = [head].concat(l.map(r => {
     const d = daysLeft(r.end_date);
     return [D(r.pay_date), r.customer].concat(pw?[r.password||'']:[], [r.whatsapp||'', r.country||'', PLAN_NAME(r.plan) + (r.is_gift?' (Gift)':''), r.months||'', r.free_months||0, r.devices||1,
-      D(r.start_date), D(r.end_date), Math.max(d,0), r.payment||'', Number(r.sell_kd||0), Number(r.cost_kd||0), Number(r.free_cost||0), r.app_plan ? PLAN_NAME(r.app_plan) : '', Number(r.app_credits||0), Number(r.app_cost||0), Number(r.profit_kd||0), r.notes||'',
+      D(r.start_date), D(r.end_date), Math.max(d,0), r.payment||'', Number(r.sell_kd||0), Number(r.cost_kd||0), Number(r.free_cost||0), r.app_plan ? PLAN_NAME(r.app_plan) : '', r.app_plan ? (r.app_term==='lifetime'?'Lifetime':'Year') : '', Number(r.app_credits||0), Number(r.app_cost||0), Number(r.profit_kd||0), r.notes||'',
       d<0 ? 'غير فعال' : 'فعال']);
   }));
   const n = l.length, col = head.indexOf('Sell KD');
   const tot = new Array(head.length).fill(''); tot[1] = 'TOTAL ('+n+')';
-  ['sell_kd','cost_kd','free_cost','','','app_cost','profit_kd'].forEach((k,j) => { if(k) tot[col+j] = Math.round(l.reduce((a,r) => a + Number(r[k]||0), 0)*1000)/1000; });
+  ['sell_kd','cost_kd','free_cost','','','','app_cost','profit_kd'].forEach((k,j) => { if(k) tot[col+j] = Math.round(l.reduce((a,r) => a + Number(r[k]||0), 0)*1000)/1000; });
   data.push([], tot);
   const ws = XLSX.utils.aoa_to_sheet(data, { cellDates:true, dateNF:'dd/mm/yyyy' });
   ws['!cols'] = head.map(h => ({ wch: Math.max(10, h.length+3) }));
