@@ -263,6 +263,11 @@ body.app{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
       <div><label>أشهر مجانية 🎁</label><select id="f_free_months" onchange="autoEnd();autoCost()"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>12</option></select></div>
       <div><label>تكلفة المجاني KD</label><input id="f_free_cost" type="number" step="0.001" inputmode="decimal" class="ltr" placeholder="0.000" oninput="showProfit()"></div>
     </div>
+    <div class="g3">
+      <div><label>📱 تطبيق معه</label><select id="f_app_plan" onchange="appRule()"></select></div>
+      <div><label>كريديت التطبيق</label><input id="f_app_credits" type="number" inputmode="numeric" class="ltr" oninput="appCost()"></div>
+      <div><label>تكلفة التطبيق KD</label><input id="f_app_cost" type="number" step="0.001" inputmode="decimal" class="ltr" oninput="showProfit()"></div>
+    </div>
     <label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--txt);margin-top:12px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer"><input type="checkbox" id="f_gift" style="width:auto" onchange="giftRule()"> 🎁 اشتراك مجاني (عائلة / هدية)</label>
     <label>طريقة الدفع</label>
     <select id="f_payment"><option>هدية 🎁</option><option>KNET</option><option>Visa</option><option>PayPal</option><option>USDT</option><option>ومض WAMD</option><option>CliQ كليك</option><option>Western Union</option><option>كاش</option></select>
@@ -330,8 +335,10 @@ body.app{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 <div id="mPlan" class="modal hidden" onclick="if(event.target===this)closeM('mPlan')">
   <div class="sheet">
     <div class="shead"><h1>نوع كريديت جديد</h1><button class="btn sm" onclick="closeM('mPlan')">✕</button></div>
-    <label>الاسم</label><input id="p_name" placeholder="مثلاً: برونزي">
-    <label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--txt);margin-top:12px"><input type="checkbox" id="p_multi" style="width:auto"> بيقبل جهازين أو ٣ (باشتراك 12 شهر)</label>
+    <label>شو نوعه؟</label>
+    <select id="p_kind" onchange="$('p_multi_box').classList.toggle('hidden', this.value==='app')"><option value="iptv">📺 كريديت اشتراك (متل الذهبي والفضي)</option><option value="app">📱 كريديت تطبيق (متل Ibo)</option></select>
+    <label>الاسم</label><input id="p_name" placeholder="مثلاً: برونزي أو اسم التطبيق">
+    <label id="p_multi_box" style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--txt);margin-top:12px"><input type="checkbox" id="p_multi" style="width:auto"> بيقبل جهازين أو ٣ (باشتراك 12 شهر)</label>
     <button class="btn gold" style="width:100%;margin-top:16px" onclick="savePlan()">حفظ</button>
     <div id="pErr" class="err"></div>
   </div>
@@ -508,7 +515,7 @@ function listFor(f){
 }
 
 const FILTERS_BASE = [['latest','الكل'],['active','فعّال'],['soon','بيخلص قريباً'],['exp','منتهي']];
-const FILTERS_GET = () => [...FILTERS_BASE, ...plans.map(p => ['p:'+p.code, p.name]), ['gift','🎁 مجاني'], ['history','كل السجل']];
+const FILTERS_GET = () => [...FILTERS_BASE, ...plans.filter(p => !p.is_app).map(p => ['p:'+p.code, p.name]), ['gift','🎁 مجاني'], ['history','كل السجل']];
 function setF(f){ filter=f; page=1; render(); }
 
 function render(){
@@ -565,11 +572,11 @@ function openProf(id){
     <div class="info">
       <div class="cell"><small>البدء</small><b class="ltr">${fmt(r.start_date)}</b></div>
       <div class="cell"><small>الانتهاء</small><b class="ltr" style="color:${c[1]}">${fmt(r.end_date)}</b></div>
-      <div class="cell"><small>المدة</small><b>${mText(r)} · ${r.devices||1} ${r.devices>1?'أجهزة':'جهاز'}</b></div>
+      <div class="cell"><small>المدة</small><b>${mText(r)} · ${r.devices||1} ${r.devices>1?'أجهزة':'جهاز'}</b>${r.app_plan?`<small style="margin-top:3px;color:var(--txt)">📱 ${esc(PLAN_NAME(r.app_plan))} · ${r.app_credits} كريديت</small>`:''}</div>
       <div class="cell"><small>الدولة</small><b>${r.country ? cFlag(r.country)+esc(r.country) : '-'}</b></div>
       <div class="cell"><small>واتساب</small><b class="ltr">${esc(r.whatsapp||'-')}</b></div>
       <div class="cell"><small>آخر دفعة</small><b><span class="ltr">${fmt(r.pay_date)}</span> · ${esc(r.payment||'-')}</b></div>
-      <div class="cell"><small>البيع / التكلفة KD</small><b class="ltr">${kd(r.sell_kd)} / ${kd(Number(r.cost_kd||0)+Number(r.free_cost||0))}</b>${r.free_cost>0?`<small class="free" style="margin-top:3px">منها مجاني <span class="ltr">${kd(r.free_cost)}</span></small>`:''}</div>
+      <div class="cell"><small>البيع / التكلفة KD</small><b class="ltr">${kd(r.sell_kd)} / ${kd(Number(r.cost_kd||0)+Number(r.free_cost||0)+Number(r.app_cost||0))}</b>${r.free_cost>0?`<small class="free" style="margin-top:3px">منها مجاني <span class="ltr">${kd(r.free_cost)}</span></small>`:''}${r.app_cost>0?`<small style="margin-top:3px;color:var(--mut)">منها تطبيق <span class="ltr">${kd(r.app_cost)}</span></small>`:''}</div>
       <div class="cell"><small>الربح KD</small><b class="ltr" style="color:var(--gold)">${kd(r.profit_kd)}</b></div>
       <div class="cell" style="grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px">
         <div><small>الباسوورد</small><b class="ltr" id="pw">••••••</b></div>
@@ -628,13 +635,15 @@ async function pasteInto(k){
 });
 
 // ---------- form ----------
-const FIELDS = ['customer','password','whatsapp','plan','months','free_months','devices','pay_date','start_date','end_date','payment','sell_kd','cost_kd','free_cost','notes'];
+const FIELDS = ['customer','password','whatsapp','plan','months','free_months','devices','pay_date','start_date','end_date','payment','sell_kd','cost_kd','free_cost','app_plan','app_credits','app_cost','notes'];
 function openForm(id, preset){
   editId = id || null; $('fErr').textContent='';
   const r = id ? byId(id) : (preset || { plan:'8K', months:12, free_months:0, devices:1, pay_date:today(), start_date:today(), payment:'KNET', country:'الكويت' });
-  $('f_plan').innerHTML = planOptions();
+  $('f_plan').innerHTML = planOptions(false);
+  $('f_app_plan').innerHTML = '<option value="">— بدون —</option>' + planOptions(true);
   FIELDS.forEach(k => $('f_'+k).value = r[k] ?? '');
   $('f_gift').checked = !!r.is_gift; giftRule(true);
+  if(!Number(r.app_credits)){ $('f_app_credits').value=''; $('f_app_cost').value=''; } appRule(true);
   setCountry(r.country || '');
   if(!$('f_free_months').value) $('f_free_months').value = '0';
   planRule(); if(!id) autoCost(); else credHint();
@@ -647,12 +656,23 @@ function openForm(id, preset){
 function autoEnd(){ const s=$('f_start_date').value, m=Number($('f_months').value)+Number($('f_free_months').value||0); if(s && m) $('f_end_date').value = addMonths(s, m); syncDates(); }
 function syncDates(){ ['pay_date','start_date','end_date'].forEach(k => $('d_'+k).textContent = fmt($('f_'+k).value) || '-'); }
 function mText(r){ return `${r.months||'?'} شهر` + (r.free_months>0 ? ` <span class="free">+ ${r.free_months} مجاني 🎁</span>` : ''); }
-function showProfit(){ $('f_profit').value = kd(Number($('f_sell_kd').value||0) - Number($('f_cost_kd').value||0) - Number($('f_free_cost').value||0)); }
+function showProfit(){ $('f_profit').value = kd(Number($('f_sell_kd').value||0) - Number($('f_cost_kd').value||0) - Number($('f_free_cost').value||0) - Number($('f_app_cost').value||0)); }
+function appRule(keep){
+  const a = $('f_app_plan').value;
+  $('f_app_credits').disabled = !a; $('f_app_cost').disabled = !a;
+  if(!a){ $('f_app_credits').value=''; $('f_app_cost').value=''; showProfit(); return; }
+  if(!keep){ if(!$('f_app_credits').value) $('f_app_credits').value = '1'; appCost(); }
+}
+function appCost(){
+  const a = $('f_app_plan').value, n = Number($('f_app_credits').value||0);
+  if(a && credits.some(c => c.plan===a)) $('f_app_cost').value = fifoCost(a, n, 0, editId).toFixed(3);
+  showProfit();
+}
 function renew(id){
   const o = byId(id), start = o.end_date >= today() ? o.end_date : today();
   closeM('mProf');
   openForm(null, { customer:o.customer, password:o.password, whatsapp:o.whatsapp, country:o.country, plan:o.plan, months:o.months||12, devices:o.devices||1,
-                   pay_date:today(), start_date:start, payment:o.payment, sell_kd:o.sell_kd, cost_kd:o.cost_kd, free_months:0, free_cost:null, notes:'' });
+                   pay_date:today(), start_date:start, payment:o.payment, sell_kd:o.sell_kd, cost_kd:o.cost_kd, free_months:0, free_cost:null, app_plan:'', app_credits:null, app_cost:null, notes:'' });
 }
 async function saveRow(){
   $('fErr').textContent='';
@@ -663,6 +683,8 @@ async function saveRow(){
   ['months','devices','free_months'].forEach(k => v[k] = Number(v[k]||0));
   ['sell_kd','cost_kd'].forEach(k => v[k] = v[k]==='' ? null : Number(v[k]));
   v.free_cost = v.free_cost==='' ? 0 : Number(v.free_cost);
+  if(!v.app_plan){ v.app_plan = null; v.app_credits = 0; v.app_cost = 0; }
+  else { v.app_credits = Math.round(Number(v.app_credits||0)); v.app_cost = Number(v.app_cost||0); }
   ['password','whatsapp','notes','payment'].forEach(k => { if(v[k]==='') v[k]=null; });
   if(!v.pay_date) v.pay_date = today();
   const need = credNeed(v.months, v.free_months, v.devices);
@@ -686,7 +708,7 @@ async function delRow(){
 const LOW_CREDITS = 20;
 const PLAN_NAME = p => (plans.find(x => x.code===p) || {name:p||'?'}).name;
 const planColor = p => p==='8K' ? 'var(--gold)' : p==='4K' ? 'var(--silver)' : 'var(--bronze)';
-function planOptions(){ return plans.map(p => `<option value="${esc(p.code)}">${esc(p.name)}</option>`).join(''); }
+function planOptions(apps){ return plans.filter(p => apps===undefined || !!p.is_app===apps).map(p => `<option value="${esc(p.code)}">${esc(p.name)}</option>`).join(''); }
 function credNeed(m, f, d){ return (Number(m||0) + Number(f||0)) * Number(d||1); }
 // FIFO: the oldest credits are used first, each batch keeps its own price
 function lotsLeft(plan, excludeId){
@@ -694,7 +716,7 @@ function lotsLeft(plan, excludeId){
   const lots = credits.filter(c => c.plan===plan && Number(c.credits) > 0)
     .sort((a,b) => (a.buy_date||'').localeCompare(b.buy_date||'') || (a.created_at||'').localeCompare(b.created_at||''))
     .map(c => ({ left:Number(c.credits||0), per: c.credits ? Number(c.price_kd||0)/Number(c.credits) : 0 }));
-  let used = neg + rows.filter(r => r.plan===plan && r.id!==excludeId).reduce((a,r) => a+Number(r.credits_used||0), 0);
+  let used = neg + rows.filter(r => r.id!==excludeId).reduce((a,r) => a+rowUse(r, plan), 0);
   for(const l of lots){ const t = Math.min(l.left, used); l.left -= t; used -= t; }
   return { lots, over: used };   // over = credits used beyond everything bought
 }
@@ -706,10 +728,11 @@ function fifoCost(plan, n, skip, excludeId){
   if(n > 0) cost += n * last;    // not enough credits: price the rest like the newest batch
   return cost;
 }
+function rowUse(r, code){ return (r.plan===code ? Number(r.credits_used||0) : 0) + (r.app_plan===code ? Number(r.app_credits||0) : 0); }
 function credStats(plan){
   const p = credits.filter(c => c.plan===plan);
   const bought = p.reduce((a,c) => a+Number(c.credits||0), 0);
-  const used = rows.filter(r => r.plan===plan).reduce((a,r) => a+Number(r.credits_used||0), 0);
+  const used = rows.reduce((a,r) => a+rowUse(r, plan), 0);
   const { lots } = lotsLeft(plan), open = lots.filter(l => l.left > 0);   // bought includes +/- adjustments
   const value = open.reduce((a,l) => a+l.left*l.per, 0), bal = bought-used;
   return { bought, used, bal, value, avg: open.length ? open[0].per : (lots.length ? lots[lots.length-1].per : 0), open };
@@ -744,7 +767,7 @@ function credHint(){
 function renderCred(){
   $('credCards').innerHTML = plans.map(p => p.code).map(pl => { const s = credStats(pl), pct = s.bought ? Math.max(0, Math.min(100, s.bal/s.bought*100)) : 0;
     return `<div class="ccard ${pl==='8K'?'g':pl==='4K'?'s':''}">
-      <div class="row" style="display:flex;justify-content:space-between;align-items:center"><b>${PLAN_NAME(pl)}</b><span style="color:var(--mut);font-size:12px">الكريديت الحالي بـ <span class="ltr">${s.avg.toFixed(3)}</span> KD</span></div>
+      <div class="row" style="display:flex;justify-content:space-between;align-items:center"><b>${(plans.find(x => x.code===pl)||{}).is_app ? '📱 ' : ''}${esc(PLAN_NAME(pl))}</b><span style="color:var(--mut);font-size:12px">الكريديت الحالي بـ <span class="ltr">${s.avg.toFixed(3)}</span> KD</span></div>
       <div class="bal ltr" style="text-align:start;color:${s.bal<LOW_CREDITS?'var(--orange)':planColor(pl)};margin-top:6px">${s.bal}</div>
       <div class="bar"><i style="width:${pct}%;background:${planColor(pl)}"></i></div>
       <div style="color:var(--mut);font-size:12px;margin-top:6px">مشترى ${s.bought} · مستعمل ${s.used} · قيمة الباقي <span class="ltr">${kd(s.value)}</span> KD</div>
@@ -793,17 +816,18 @@ async function delCredit(){
   closeM('mCredit'); toast('تم الحذف'); load();
 }
 
-function openPlan(){ $('p_name').value=''; $('p_multi').checked=false; $('pErr').textContent=''; openM('mPlan'); }
+function openPlan(){ $('p_name').value=''; $('p_multi').checked=false; $('p_kind').value='iptv'; $('p_multi_box').classList.remove('hidden'); $('pErr').textContent=''; openM('mPlan'); }
 async function savePlan(){
   const name = $('p_name').value.trim(); if(!name){ $('pErr').textContent='اكتب الاسم'; return; }
   if(plans.some(p => p.name===name || p.code===name)){ $('pErr').textContent='هالاسم موجود'; return; }
-  const { error } = await sb.from('plans').insert({ code:name, name, multi_device:$('p_multi').checked, sort:100 });
+  const isApp = $('p_kind').value==='app';
+  const { error } = await sb.from('plans').insert({ code:name, name, multi_device: !isApp && $('p_multi').checked, is_app:isApp, sort: isApp ? 60 : 100 });
   if(error){ $('pErr').textContent='ما انحفظ: '+error.message; return; }
   closeM('mPlan'); toast('تمت إضافة النوع ✓'); load();
 }
 async function recalcCosts(){
   if(!confirm('رح تنحسب تكلفة كل الاشتراكات من جديد حسب الكريديت (الأقدم أول). التكاليف اللي كتبتها بإيدك رح تتغير. أكمل؟')) return;
-  const changes = [];
+  const changes = new Map();
   for(const p of plans){
     const lots = credits.filter(c => c.plan===p.code && Number(c.credits) > 0)
       .sort((a,b) => (a.buy_date||'').localeCompare(b.buy_date||'') || (a.created_at||'').localeCompare(b.created_at||''))
@@ -813,25 +837,30 @@ async function recalcCosts(){
       return cost + n*last; };
     const events = [
       ...credits.filter(c => c.plan===p.code && Number(c.credits) < 0).map(c => ({ d:c.buy_date, c:c.created_at||'', adj:-Number(c.credits) })),
-      ...rows.filter(r => r.plan===p.code).map(r => ({ d:r.pay_date||r.start_date, c:r.created_at||'', r }))
+      ...rows.filter(r => r.plan===p.code || r.app_plan===p.code).map(r => ({ d:r.pay_date||r.start_date, c:r.created_at||'', r }))
     ].sort((a,b) => (a.d||'').localeCompare(b.d||'') || a.c.localeCompare(b.c));
     for(const e of events){
       if(e.adj){ take(e.adj); continue; }
-      const r = e.r, d = Number(r.devices||1), paid = Number(r.months||0)*d, free = Number(r.free_months||0)*d;
-      const cost = Math.round(take(paid)*1000)/1000, fc = Math.round(take(free)*1000)/1000;
-      const need = paid + free;
-      if(Number(r.cost_kd||0)!==cost || Number(r.free_cost||0)!==fc || Number(r.credits_used||0)!==need) changes.push({ id:r.id, cost_kd:cost, free_cost:fc, credits_used:need });
+      const r = e.r, ch = changes.get(r.id) || {};
+      if(r.plan===p.code){
+        const d = Number(r.devices||1), paid = Number(r.months||0)*d, free = Number(r.free_months||0)*d;
+        ch.cost_kd = Math.round(take(paid)*1000)/1000; ch.free_cost = Math.round(take(free)*1000)/1000; ch.credits_used = paid + free;
+      }
+      if(r.app_plan===p.code) ch.app_cost = Math.round(take(Number(r.app_credits||0))*1000)/1000;
+      changes.set(r.id, ch);
     }
   }
-  if(!changes.length){ toast('كل التكاليف مزبوطة ✓'); return; }
-  toast(`عم يتحدث ${changes.length} اشتراك...`);
+  for(const [id, ch] of [...changes]){ const r = byId(id);
+    if(Object.keys(ch).every(k => Number(r[k]||0)===Number(ch[k]))) changes.delete(id); }
+  if(!changes.size){ toast('كل التكاليف مزبوطة ✓'); return; }
+  toast(`عم يتحدث ${changes.size} اشتراك...`);
   let bad = 0;
-  for(const c of changes){ const { error } = await sb.from('subscriptions').update({ cost_kd:c.cost_kd, free_cost:c.free_cost, credits_used:c.credits_used }).eq('id', c.id); if(error) bad++; }
-  toast(bad ? `صار خطأ بـ ${bad} اشتراك` : `تم تحديث ${changes.length} اشتراك ✓`); load();
+  for(const [id, ch] of changes){ const { error } = await sb.from('subscriptions').update(ch).eq('id', id); if(error) bad++; }
+  toast(bad ? `صار خطأ بـ ${bad} اشتراك` : `تم تحديث ${changes.size} اشتراك ✓`); load();
 }
 
 // ---------- expenses ----------
-const EXP_CATS = [['إعلانات','📣'],['دومين جديد','🌐'],['تجديد دومين','🔁'],['كريديت تطبيق','📱'],['شراء تطبيق','🛒'],['تجديد تطبيق','♻️'],['توثيق انستغرام','✅'],['اشتراك Claude','🤖'],['اشتراك ChatGPT','💬'],['غيره','📦']];
+const EXP_CATS = [['إعلانات','📣'],['دومين جديد','🌐'],['تجديد دومين','🔁'],['شراء تطبيق','🛒'],['تجديد تطبيق','♻️'],['توثيق انستغرام','✅'],['اشتراك Claude','🤖'],['اشتراك ChatGPT','💬'],['غيره','📦']];
 const catIcon = c => (EXP_CATS.find(x => x[0]===c) || ['','📦'])[1];
 const inPeriod = (d, pm) => pm==='all' || (d||'').slice(0,7)===pm;
 function renderExp2(){
@@ -870,7 +899,8 @@ async function saveExpense(){
   const res = editExp ? await sb.from('expenses').update(v).eq('id', editExp) : await sb.from('expenses').insert(v);
   $('xSave').disabled = false;
   if(res.error){ $('xErr').textContent='ما انحفظ: '+res.error.message; return; }
-  closeM('mExpense'); toast('تم الحفظ ✓'); load();
+  profitMonth = v.exp_date.slice(0,7);   // show the month of the saved expense
+  closeM('mExpense'); toast('تم الحفظ ✓ · ' + periodName(profitMonth)); load();
 }
 async function delExpense(){
   if(!editExp || !confirm('أكيد بدك تحذف هالمصروف؟')) return;
@@ -884,9 +914,10 @@ function periodName(pm){ return pm==='all' ? 'الكل' : (pm===today().slice(0,
 function pnl(pm){
   const all = rows.filter(r => inPeriod(r.pay_date, pm)), subs = all.filter(r => !r.is_gift), gifts = all.filter(r => r.is_gift);
   const ex = expenses.filter(x => inPeriod(x.exp_date, pm)), cr = credits.filter(c => c.kind!=='adjust' && inPeriod(c.buy_date, pm));
-  const gift = gifts.reduce((a,r) => a+Number(r.cost_kd||0)+Number(r.free_cost||0), 0);
+  const rc = r => Number(r.cost_kd||0)+Number(r.free_cost||0)+Number(r.app_cost||0);
+  const gift = gifts.reduce((a,r) => a+rc(r), 0);
   const sales = subs.reduce((a,r) => a+Number(r.sell_kd||0), 0);
-  const cost = subs.reduce((a,r) => a+Number(r.cost_kd||0)+Number(r.free_cost||0), 0);
+  const cost = subs.reduce((a,r) => a+rc(r), 0);
   const exp = ex.reduce((a,x) => a+Number(x.amount_kd||0), 0);
   return { n:subs.length, g:gifts.length, gift, sales, cost, gross:sales-cost, exp, net:sales-cost-exp-gift, buys:cr.reduce((a,c) => a+Number(c.price_kd||0), 0) };
 }
@@ -896,7 +927,7 @@ function renderPnl(){
   const c = v => v<0 ? 'var(--red)' : 'var(--green)';
   $('pnlBox').innerHTML = `
     <div class="kv"><span>المبيعات (${t.n} اشتراك)</span><b class="ltr">${kd(t.sales)}</b></div>
-    <div class="kv"><span>− تكلفة الكريديت المستعمل</span><b class="ltr" style="color:var(--mut)">${kd(t.cost)}</b></div>
+    <div class="kv"><span>− تكلفة الكريديت المستعمل (مع التطبيقات)</span><b class="ltr" style="color:var(--mut)">${kd(t.cost)}</b></div>
     <div class="kv"><span>= ربح البيع</span><b class="ltr" style="color:var(--gold)">${kd(t.gross)}</b></div>
     <div class="kv"><span>− المصاريف</span><b class="ltr" style="color:var(--red)">${kd(t.exp)}</b></div>
     ${t.g ? `<div class="kv"><span>− اشتراكات مجانية للعائلة 🎁 (${t.g})</span><b class="ltr" style="color:var(--red)">${kd(t.gift)}</b></div>` : ''}
@@ -955,16 +986,16 @@ function doExport(){
   const l = listFor(expSel).sort((a,b) => a.end_date.localeCompare(b.end_date));
   if(!l.length){ toast('ما في بيانات بهالتقرير'); return; }
   const pw = $('expPw').checked;
-  const head = ['Date','Customer'].concat(pw?['Password']:[], ['WhatsApp','Country','Subscription','Months','Free Months','Devices','Start Date','End Date','Days Left','Payment','Sell KD','Cost KD','Free Cost KD','Profit KD','Notes','Status']);
+  const head = ['Date','Customer'].concat(pw?['Password']:[], ['WhatsApp','Country','Subscription','Months','Free Months','Devices','Start Date','End Date','Days Left','Payment','Sell KD','Cost KD','Free Cost KD','App','App Credits','App Cost KD','Profit KD','Notes','Status']);
   const data = [head].concat(l.map(r => {
     const d = daysLeft(r.end_date);
     return [D(r.pay_date), r.customer].concat(pw?[r.password||'']:[], [r.whatsapp||'', r.country||'', PLAN_NAME(r.plan) + (r.is_gift?' (Gift)':''), r.months||'', r.free_months||0, r.devices||1,
-      D(r.start_date), D(r.end_date), Math.max(d,0), r.payment||'', Number(r.sell_kd||0), Number(r.cost_kd||0), Number(r.free_cost||0), Number(r.profit_kd||0), r.notes||'',
+      D(r.start_date), D(r.end_date), Math.max(d,0), r.payment||'', Number(r.sell_kd||0), Number(r.cost_kd||0), Number(r.free_cost||0), r.app_plan ? PLAN_NAME(r.app_plan) : '', Number(r.app_credits||0), Number(r.app_cost||0), Number(r.profit_kd||0), r.notes||'',
       d<0 ? 'غير فعال' : 'فعال']);
   }));
   const n = l.length, col = head.indexOf('Sell KD');
   const tot = new Array(head.length).fill(''); tot[1] = 'TOTAL ('+n+')';
-  ['sell_kd','cost_kd','free_cost','profit_kd'].forEach((k,j) => tot[col+j] = Math.round(l.reduce((a,r) => a + Number(r[k]||0), 0)*1000)/1000);
+  ['sell_kd','cost_kd','free_cost','','','app_cost','profit_kd'].forEach((k,j) => { if(k) tot[col+j] = Math.round(l.reduce((a,r) => a + Number(r[k]||0), 0)*1000)/1000; });
   data.push([], tot);
   const ws = XLSX.utils.aoa_to_sheet(data, { cellDates:true, dateNF:'dd/mm/yyyy' });
   ws['!cols'] = head.map(h => ({ wch: Math.max(10, h.length+3) }));
